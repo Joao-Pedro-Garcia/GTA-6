@@ -6,8 +6,8 @@ const C = (h) => new THREE.Color(h);
 // chaves por altura do sol (sen): topo, horizonte, luz, intensidade, ambiente
 const KEYS = [
   { e: -0.3, top: C(0x050a1c), hor: C(0x1a1f45), sun: C(0x8fa8ff), si: 0.35, ai: 0.62 },
-  { e: -0.08, top: C(0x16204a), hor: C(0x7a3f7c), sun: C(0xa58cd8), si: 0.35, ai: 0.72 },
-  { e: 0.03, top: C(0x2f4d8c), hor: C(0xff8a5c), sun: C(0xff9a58), si: 1.7, ai: 0.95 },
+  { e: -0.08, top: C(0x16204a), hor: C(0x86608f), sun: C(0xb8a4d8), si: 0.35, ai: 0.72 },
+  { e: 0.03, top: C(0x2f4d8c), hor: C(0xf7a487), sun: C(0xffb27c), si: 1.7, ai: 0.95 },
   { e: 0.2, top: C(0x3a78bd), hor: C(0xffc99a), sun: C(0xffc78a), si: 3.1, ai: 0.95 },
   { e: 0.5, top: C(0x2b74c6), hor: C(0xbfe0ee), sun: C(0xfff1d8), si: 4.0, ai: 1.0 },
 ];
@@ -35,7 +35,7 @@ export class Sky {
           vec3 cl=mix(mix(top,hor,.55)*.75,sunCol*.85+hor*.35,lit)*(1.-night*.72); cl=mix(cl,vec3(dot(cl,vec3(.33)))*.62,smoothstep(.7,1.,cloud)); c=mix(c,cl,cov*smoothstep(.01,.16,v.y)*.94); }
         c+=flash*vec3(.6,.65,.9)*(.4+y); gl_FragColor=vec4(c,1.); }` });
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), mat); this.dome.frustumCulled = false; this.dome.renderOrder = -10; this.dome.matrixAutoUpdate = false; scene.add(this.dome);
-    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; const sh = this.sun.shadow; sh.mapSize.set(2048, 2048); sh.camera.near = 20; sh.camera.far = 480; this.setShadowRange(85); sh.bias = -0.00012; sh.normalBias = 0.035; scene.add(this.sun, this.sun.target);
+    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; const sh = this.sun.shadow; sh.mapSize.set(2048, 2048); sh.camera.near = 20; sh.camera.far = 480; this.setShadowRange(85); sh.bias = -0.00006; sh.normalBias = 0.035; scene.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a66, 0.6); scene.add(this.hemi);
     scene.fog = new THREE.FogExp2(0xffffff, 0.0008);
     this.pmrem = new THREE.PMREMGenerator(renderer); this.envScene = new THREE.Scene(); this.envDome = new THREE.Mesh(this.dome.geometry, mat); this.envDome.frustumCulled = false; this.envScene.add(this.envDome);
@@ -70,7 +70,7 @@ export class Sky {
     this.sun.color.copy(k.sun); this.sun.intensity = k.si * (el > -0.02 ? smooth(-0.02, 0.06, el) * 0.9 + 0.1 : smooth(-0.02, -0.12, el)) + this.flash * 2;
     const wantR = (this.base || 85) * (this.night > 0.6 ? 1.5 : 1 + this.dusk * 0.8); if (Math.abs(wantR - this.range) > 6) this.setShadowRange(wantR);
     const T = (2 * this.range) / 2048, f = focus; this.sun.target.position.set(Math.round(f.x / T) * T, Math.round(f.y / T) * T, Math.round(f.z / T) * T); this.sun.position.copy(this.sun.target.position).addScaledVector(ld, 260);
-    this.hemi.color.copy(k.top).lerp(k.hor, 0.5); this.hemi.groundColor.copy(k.hor).multiplyScalar(0.5); this.hemi.intensity = 1.05 * k.ai + this.night * 0.75; this.scene.environmentIntensity = 0.7 * k.ai + 0.2;
+    this.hemi.color.copy(k.top).lerp(k.hor, 0.5).lerp(C(0xffffff), 0.3 * this.dusk); this.hemi.groundColor.copy(k.hor).multiplyScalar(0.5); this.hemi.intensity = 1.05 * k.ai + this.night * 0.75; this.scene.environmentIntensity = 0.7 * k.ai + 0.2;
     this.scene.fog.color.copy(k.hor).lerp(k.top, 0.12); this.scene.fog.density = this.fogD * (1 + this.night * 0.25);
     this.rainU.a.value = this.rain; this.rainU.t.value = this.time; this.rainMesh.visible = this.rain > 0.03; if (cam) this.rainU.cam.value.copy(cam);
     this.envT -= dt; const key = this.hour * 3 + this.cloud * 6; if (this.envT <= 0 && Math.abs(key - this.envKey) > 0.5) { this.envT = 2; this.envKey = key; this.envGround.color.copy(k.hor).multiplyScalar(0.3); const old = this.env; this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 100); this.scene.environment = this.env.texture; old?.dispose(); }

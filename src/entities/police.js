@@ -4,8 +4,8 @@ import { Ped } from './peds.js';
 import { COP } from './character.js';
 import { Batch } from '../world/batch.js';
 import { nodes, edges, lanePoint, nearestEdge, gpsRoute, groundHeight, coastDist } from '../world/map.js';
-import { steerTo } from './traffic.js';
-import { clamp, damp, dampAngle, wrapAngle } from '../util.js';
+import { steerTo, makePath, followPath } from './traffic.js';
+import { clamp, damp, dampAngle } from '../util.js';
 const TH = [0, 14, 45, 90, 150, 220], CARS = [0, 1, 2, 4, 5, 6];
 export class Police {
   constructor(G) { this.G = G; this.points = 0; this.level = 0; this.cars = []; this.foot = []; this.seen = 0; this.last = { x: 0, z: 0 }; this.state = 'calmo'; this.search = 0; this.t = 0; this.bust = 0; this.blockT = 0; this.scan = 0; this.heli = null; this.patrolT = 10; }
@@ -39,9 +39,7 @@ export class Police {
     if (v.speed < 1.2) c.stuck += dt; else c.stuck = 0; if (c.stuck > 1.8) { c.back = 1.3; c.stuck = 0; c.path = null; } if (c.back > 0) { c.back -= dt; b.input.throttle = 0; b.input.brake = 1; b.input.hand = false; b.input.steer = c.k > 0.5 ? 0.8 : -0.8; return; }
     let tx, tz, sp; if (d < 42 && G.world.sees({ x: v.pos.x, y: v.pos.y + 0.6, z: v.pos.z }, { x: T.x, y: (T.y ?? v.pos.y) + 0.8, z: T.z })) { const lead = pv ? clamp(d / 22, 0, 1.2) : 0, side = this.level < 3 ? 1.6 * (c.k > 0.5 ? 1 : -1) : 0; tx = T.x + (pv ? pv.body.vel.x * lead + pv.body.fz * side : 0); tz = T.z + (pv ? pv.body.vel.z * lead - pv.body.fx * side : 0); sp = pv ? Math.max(8, pv.speed + d * 0.35 + this.level) : Math.min(14, d * 0.5); c.path = null; }
     else { // segue a rota viária (mesma do GPS), na mão direita
-      c.re -= dt; if (!c.path || c.re <= 0) { c.re = 2.2 + c.k; c.path = gpsRoute(v.pos.x, v.pos.z, T.x, T.z); if (c.path.length > 2) c.path.pop(); c.i = 0; }
-      const p = c.path, near = 6.5 + v.speed * 0.45; while (c.i < p.length - 1 && Math.hypot(p[c.i].x - v.pos.x, p[c.i].z - v.pos.z) < near) c.i++; const q = p[c.i] || T, f = p[Math.min(p.length - 1, c.i + 1)] || q, g = p[Math.max(0, c.i - 1)] || q, L = Math.hypot(f.x - g.x, f.z - g.z) || 1, ox = -(f.z - g.z) / L, oz = (f.x - g.x) / L; tx = q.x + ox * 2.3; tz = q.z + oz * 2.3;
-      const k = p[Math.min(p.length - 1, c.i + 3)] || q, turn = Math.abs(wrapAngle(Math.atan2(k.x - v.pos.x, k.z - v.pos.z) - b.yaw)); sp = (17 + this.level * 2.6) * clamp(1.12 - turn * 0.75, 0.3, 1); if (c.i >= p.length - 1) sp = Math.min(sp, 9); }
+      c.re -= dt; if (!c.path || c.re <= 0) { c.re = 2.2 + c.k; const r = gpsRoute(v.pos.x, v.pos.z, T.x, T.z); if (r.length > 2) r.pop(); c.path = makePath(r, 8.5); } followPath(v, c.path, 18 + this.level * 2.6, dt, 1.6, 2.3, G); return; }
     const gap = G.traffic.ahead(v, v.speed); if (gap < 6 && !(pv && d < 20)) sp = Math.min(sp, Math.max(3, gap * 1.4)); const a = steerTo(v, tx, tz, sp, dt, 1.6); if (Math.abs(a) > 1 && v.speed > 9) { b.input.throttle *= 0.3; b.input.brake = 0.5; }
   }
   deploy(v) { if (!v.crew || this.foot.length >= 2 + this.level) return; v.crew--; const o = v.body.obb, s = v.crew ? 1 : -1, x = o.x + o.c * (o.hx + 0.6) * s, z = o.z - o.s * (o.hx + 0.6) * s; const f = new Ped(this.G, x, z, COP(Math.floor(Math.random() * 12))); f.cop = true; f.car = v; f.st = 'script'; f.pat = 0; this.foot.push(f); this.G.audio.play('door_open', { pos: v.pos }); if (Math.random() < 0.6) this.G.ui.bubble(f, ['Parado! Ronda de Porto Solar!', 'Mãos onde eu possa ver!', 'Fim da linha!'][Math.floor(Math.random() * 3)]); }
