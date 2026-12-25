@@ -8,6 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import * as MAP from './world/map.js';
 import { loadAssets } from './world/assets.js';
+import { keyart } from './world/texfiles.js';
 import { createMaterials, beamTex, setAniso } from './world/textures.js';
 import { Sky } from './world/sky.js';
 import { Water } from './world/water.js';
@@ -38,6 +39,7 @@ const G = (window.__game = { state: 'load', time: 0, control: true, SPECS, MAP, 
 // sombras somem suavemente na borda da área coberta (sem linha dura)
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace(/return mix\( 1\.0, shadow, shadowIntensity \);/, 'vec2 sE = abs( shadowCoord.xy - 0.5 ) * 2.0; shadow = mix( shadow, 1.0, smoothstep( 0.72, 0.98, max( sE.x, sE.y ) ) ); return mix( 1.0, shadow, shadowIntensity );');
 async function boot() {
+  $('#load').style.backgroundImage = `linear-gradient(180deg,rgba(8,14,24,.1) 35%,rgba(8,14,24,.88)),url(${keyart})`;
   const step = async (m, p) => { $('#lmsg').textContent = m; $('#lbar').style.transform = `scaleX(${p})`; await wait(); };
   await step('Acendendo o neon', 0.05); const canvas = $('#view'); G.save = new Save(); const touch = matchMedia('(pointer: coarse)').matches;
   G.settings = { quality: touch ? 'baixa' : 'media', master: 0.8, sfx: 0.9, music: 0.6, ambient: 0.8, sens: 1, fov: 62, shake: true, invert: false, ...G.save.config() }; if (Q.get('q')) G.settings.quality = Q.get('q'); if (!QUAL[G.settings.quality]) G.settings.quality = 'media';

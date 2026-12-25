@@ -1,19 +1,23 @@
 // Personagem humano: malha única com esqueleto, gerada por loft, e animação procedural por poses.
 import * as THREE from 'three';
 import { rng, damp, clamp } from '../util.js';
-import { ASSETS, merge } from '../world/assets.js';
+import { ASSETS, TEXTURES, merge } from '../world/assets.js';
+import CLIPS from '../../assets/pack/clips.json';
 const B = { hips: 0, spine: 1, chest: 2, neck: 3, head: 4, armL: 5, foreL: 6, handL: 7, armR: 8, foreR: 9, handR: 10, legL: 11, shinL: 12, footL: 13, legR: 14, shinR: 15, footR: 16 };
-// pose de repouso (braços para baixo) relativa ao osso pai; a malha foi modelada com os braços a 45°
+const BIND = (24 * Math.PI) / 180;
+// pose de repouso (braços para baixo) relativa ao osso pai; a malha foi modelada com os braços a 24°
 const REST = [[0, 0.96, 0, -1], [0, 0.14, 0, 0], [0, 0.2, 0, 1], [0, 0.2, 0, 2], [0, 0.08, 0.01, 3], [0.2, 0.14, 0, 2], [0, -0.28, 0, 5], [0, -0.25, 0, 6], [-0.2, 0.14, 0, 2], [0, -0.28, 0, 8], [0, -0.25, 0, 9], [0.098, -0.03, 0, 0], [0.007, -0.43, 0.005, 11], [0.003, -0.41, -0.015, 12], [-0.098, -0.03, 0, 0], [-0.007, -0.43, 0.005, 14], [-0.003, -0.41, -0.015, 15]];
 const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 }), C = new THREE.Color(), cache = new Map();
 const REGION = ['', 'skin', 'lip', 'hair', 'eyew', 'iris', 'shirt', 'inner', 'pants', 'belt', 'shoes', 'sole', 'vest', 'cap', 'dark', 'bag', 'metal'];
 // Monta o personagem escolhendo peças do Blender e pintando cada região conforme o visual
 function buildGeo(L, far) {
-  const g = L.fem ? 'f' : 'm', sl = L.sleeve ?? 0.45, p = [`head_${g}`, 'eyes', `brow_${g}`, `lid_${g}`, 'shoes']; if (L.fem) p.push('lash');
+  const g = L.fem ? 'f' : 'm', sl = L.sleeve ?? 0.45, p = [`head_${g}`, 'eyes', `brow_${g}`, `lid_${g}`, 'lidp', 'shoes']; if (L.fem) p.push('lash');
   if (L.jacket || sl >= 1) { p.push(`torso_jacket_${g}`, `arms_${g}`); if (L.jacket) p.push(`inner_${g}`); } else if (sl === 0) p.push(`torso_tank_${g}`, `arms_full_${g}`); else p.push(`torso_tee_${g}`, `arms_${g}`);
   p.push(L.shorts ? `legs_short_${g}` : `legs_long_${g}`); p.push(L.shorts ? `shin_${g}` : `belt_${g}`); if (L.style !== 'bald') p.push('hair_' + L.style); if (L.beard) p.push('beard'); if (L.cap) p.push('cap_top', 'cap_brim'); if (L.glasses) p.push('glasses'); if (L.vest) p.push('vest'); if (L.bag) p.push('bag');
   const skip = far ? /^(brow|lid|lash|glasses)/ : /^$/, sk = new THREE.Color(L.skin), pal = { ...L, lip: new THREE.Color(sk.r * 0.72, sk.g * 0.48, sk.b * 0.46), eyew: 0xece8e2, iris: L.eye || 0x2c1c10, belt: L.belt || 0x2a211a, sole: L.sole || 0xf0ece4, inner: L.inner || 0xffffff, dark: 0x0b0b0d, metal: 0xaaaaaa }, col = REGION.map((r) => (r && pal[r] !== undefined ? new THREE.Color(pal[r]) : new THREE.Color(0x888888)));
-  return merge(p.filter((n) => !skip.test(n)).map((n) => ASSETS.get(far ? n + '_lod' : n)[0].g), (C, o, n) => { for (let i = o * 3; i < (o + n) * 3; i += 3) { const c = col[Math.round(C[i] * 20)] || col[1], s = C[i + 1]; C[i] = c.r * s; C[i + 1] = c.g * s; C[i + 2] = c.b * s; } }, ['position', 'normal', 'color', 'skinIndex', 'skinWeight']);
+  const list = p.filter((n) => !skip.test(n)).map((n) => ASSETS.get(far ? n + '_lod' : n)[0].g), geo = merge(list, (C, o, n) => { for (let i = o * 3; i < (o + n) * 3; i += 3) { const c = col[Math.round(C[i] * 20)] || col[1], s = C[i + 1]; C[i] = c.r * s; C[i + 1] = c.g * s; C[i + 2] = c.b * s; } }, ['position', 'normal', 'color', 'uv', 'skinIndex', 'skinWeight']);
+  if (!far) { const N = geo.attributes.position.count, A = [new Float32Array(N * 3), new Float32Array(N * 3)]; let o = 0; for (const q of list) { const d = q.userData.morph; if (d) A[q === ASSETS.get('lidp')[0].g ? 0 : 1].set(d, o * 3); o += q.attributes.position.count; } geo.morphAttributes.position = A.map((a) => new THREE.BufferAttribute(a, 3)); geo.morphTargetsRelative = true; } // 0 piscar, 1 falar
+  return geo;
 }
 export const SKINS = [0xf0c8a4, 0xd8a47c, 0xb87c54, 0x8c5a3a, 0x603c28, 0xe4b48c], HAIRS = [0x1a1210, 0x33221a, 0x5a3a22, 0x8a5c30, 0xb8a090, 0x141414, 0x7a2f1c];
 export const HEROES = {
@@ -49,16 +53,25 @@ const names = Object.keys(B), tgt = { y: 0 }; for (const n of names) tgt[n] = [0
 export class Character {
   constructor(look) {
     this.root = new THREE.Group(); this.inner = new THREE.Group(); this.root.add(this.inner); this.bones = REST.map(() => new THREE.Bone()); REST.forEach(([x, y, z, p], i) => { const b = this.bones[i]; b.position.set(x, y, z); (p < 0 ? this.inner : this.bones[p]).add(b); b.rotation.order = 'YXZ'; });
-    this.bones[5].rotation.z = Math.PI / 4; this.bones[8].rotation.z = -Math.PI / 4; this.inner.updateMatrixWorld(true); this.mesh = new THREE.SkinnedMesh(geoFor(look), mat); this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.inner.add(this.mesh); this.size(look); this.mesh.bind(new THREE.Skeleton(this.bones)); this.look = look; this.cur = new Float32Array(names.length * 3); this.y = 0; this.fall = 0; this.phase = Math.random() * 6; this.t = Math.random() * 20;
+    this.bones[5].rotation.z = BIND; this.bones[8].rotation.z = -BIND; this.inner.updateMatrixWorld(true); if (!mat.normalMap && TEXTURES.sur_fabric_n) { const t = TEXTURES.sur_fabric_n; t.repeat.set(75, 75); mat.normalMap = t; mat.normalScale.set(0.22, 0.22); mat.needsUpdate = true; } this.mesh = new THREE.SkinnedMesh(geoFor(look), mat); this.blinkT = Math.random() * 4; this.mix = { walk: 0, run: 0, idle: 0 }; this.clipP = Math.random(); this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.inner.add(this.mesh); this.size(look); this.mesh.bind(new THREE.Skeleton(this.bones)); this.look = look; this.cur = new Float32Array(names.length * 3); this.y = 0; this.fall = 0; this.phase = Math.random() * 6; this.t = Math.random() * 20;
   }
   size(l) { this.root.scale.setScalar(1); if (l.fem) this.inner.scale.set(0.93, 0.965, 0.93); else this.inner.scale.setScalar(1); }
-  setLook(l) { this.look = l; this.size(l); this.mesh.geometry = geoFor(l, this.isFar); }
-  setFar(f) { if (f !== !!this.isFar) { this.isFar = f; this.mesh.geometry = geoFor(this.look, f); } }
+  setLook(l) { this.look = l; this.size(l); this.mesh.geometry = geoFor(l, this.isFar); this.mesh.updateMorphTargets(); }
+  setFar(f) { if (f !== !!this.isFar) { this.isFar = f; this.mesh.geometry = geoFor(this.look, f); this.mesh.updateMorphTargets(); } }
   // state: nome da pose; speed (m/s) controla fase; fall: 0 em pé → 1 deitado
   animate(dt, state, speed = 0, param = 0, fall = 0, rate = 11) {
     this.t += dt; if (state === 'walk') this.phase += dt * (2.6 + speed * 2.35); else if (state === 'run') this.phase += dt * (6.2 + speed * 0.95); else if (state === 'swim') this.phase += dt * (1.5 + speed * 1.7); else if (state === 'climb') this.phase += dt * speed * 4.5; else if (state === 'crouch') this.phase += dt * speed * 3.4;
     for (const n of names) tgt[n][0] = tgt[n][1] = tgt[n][2] = 0; tgt.y = 0; const f = state === 'shove' ? param : this.phase, v = state === 'run' ? clamp((speed - 4) / 4, 0, 1) : state === 'drive' || state === 'ride' ? param : speed; (POSE[state] || POSE.idle)(tgt, this.t, f, v);
     const k = 1 - Math.exp(-rate * dt), c = this.cur; for (let i = 0; i < names.length; i++) { const q = tgt[names[i]], b = this.bones[i]; for (let a = 0; a < 3; a++) c[i * 3 + a] += (q[a] - c[i * 3 + a]) * k; b.rotation.set(c[i * 3], c[i * 3 + 1], c[i * 3 + 2]); }
-    this.y = damp(this.y, tgt.y, rate, dt); this.bones[0].position.y = 0.96 + this.y; this.fall = damp(this.fall, fall, 7, dt); this.inner.rotation.x = -this.fall * PI / 2; this.inner.position.y = this.fall * 0.13; this.inner.position.z = this.fall * 0.6;
+    this.clip(dt, state, speed); this.face(dt, state);
+    this.y = damp(this.y, tgt.y, rate, dt); this.bones[0].position.y = 0.96 + this.y * (1 - this.cw) + this.cy; this.bones[0].position.x = this.cx; this.fall = damp(this.fall, fall, 7, dt); this.inner.rotation.x = -this.fall * PI / 2; this.inner.position.y = this.fall * 0.13; this.inner.position.z = this.fall * 0.6;
   }
+  // Ciclos feitos no Blender com IK (pés plantados): a fase avança pela distância percorrida
+  clip(dt, state, speed) {
+    const on = CLIPS[state] ? state : null; let tw = 0; for (const k in this.mix) { this.mix[k] = damp(this.mix[k], k === on ? 1 : 0, 9, dt); tw += this.mix[k]; } this.cx = this.cy = 0; this.cw = Math.min(1, tw); if (tw < 0.01) return;
+    const c0 = CLIPS[on]; if (c0) this.clipP = (this.clipP + dt * (c0.len ? Math.max(speed, 0.4) / (c0.len * (state === 'run' ? Math.max(1, 0.55 + speed * 0.1) : 1)) : 0.28)) % 1; let acc = 0;
+    for (const k in this.mix) { const w = this.mix[k]; if (w < 0.01) continue; const c = CLIPS[k], f = this.clipP * c.n, a = Math.floor(f) % c.n, b = (a + 1) % c.n, t = f - Math.floor(f), A = c.f[a], B2 = c.f[b]; acc += w; for (let i = 0; i < 17; i++) { const o = i * 4; qa.set(A[o], A[o + 1], A[o + 2], A[o + 3]); qb.set(B2[o], B2[o + 1], B2[o + 2], B2[o + 3]); qa.slerp(qb, t); if (acc === w) acq[i].copy(qa); else acq[i].slerp(qa, w / acc); } this.cx += (A[68] + (B2[68] - A[68]) * t) * w; this.cy += (A[69] + (B2[69] - A[69]) * t) * w; }
+    const head = this.cur[B.head * 3 + 1]; for (let i = 0; i < 17; i++) { if (i === B.head && state === 'idle') { qb.setFromAxisAngle(YA, head * 0.8); acq[i].multiply(qb); } this.bones[i].quaternion.slerp(acq[i], this.cw); } }
+  face(dt, state) { const m = this.mesh.morphTargetInfluences; if (this.isFar || !m?.length) return; this.blinkT -= dt; const b = this.blinkT; if (b < -0.16) this.blinkT = 2 + Math.random() * 4; m[0] = state === 'down' ? 1 : b < 0 ? Math.sin((-b / 0.16) * PI) : 0; const talk = state === 'talk' ? Math.max(0, Math.sin(this.t * 15) * 0.5 + Math.sin(this.t * 9.3) * 0.4 + 0.15) : state === 'scared' || state === 'run' ? 0.25 : 0; m[1] = damp(m[1], talk, 22, dt); }
 }
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), YA = new THREE.Vector3(0, 1, 0), acq = Array.from({ length: 17 }, () => new THREE.Quaternion());

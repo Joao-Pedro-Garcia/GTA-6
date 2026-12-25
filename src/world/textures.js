@@ -38,8 +38,11 @@ function ground(w, base, vary, seed, extra, ns = 2) {
   }
   g.putImageData(d, 0, 0); hg.putImageData(q, 0, 0); extra?.(g, hg, r, w); return { map: tex(c, true), normalMap: normalFrom(hc, ns) };
 }
+// superfície do Blender: mapa de cor, relevo e rugosidade
+const sur = (n, rep = 1) => { const q = (k) => { const t = TEXTURES[`sur_${n}_${k}`]; if (rep === 1) return t; const c = t.clone(); c.repeat.set(rep, rep); c.needsUpdate = true; return c; }; return { map: q('c'), normalMap: q('n'), roughnessMap: q('o') }; };
 function roadTex(kind) { // u: largura (14 m), v: 16 m
-  return ground(512, [74, 75, 79], 15, 7 + kind.length, (g, h, r, w) => {
+  return ground(1024, [74, 75, 79], 15, 7 + kind.length, (g, h, r, w) => {
+    const base = TEXTURES.sur_asphalt_c.image, n = kind === 'plain' ? 4 : 4; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) g.drawImage(base, (i * w) / n, (j * w) / n, w / n + 1, w / n + 1); const hn = 5; void hn;
     g.strokeStyle = 'rgba(45,45,48,.4)'; for (let i = 0; i < (kind === 'plain' ? 2 : 5); i++) { g.lineWidth = 1 + r() * 2; g.beginPath(); let x = r() * w, y = r() * w; g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (r() - 0.5) * 60; y += (r() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); }
     for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(58,58,62,.4)'; g.fillRect(r() * w, r() * w, 40 + r() * 70, 60 + r() * 90); }
     if (kind !== 'plain') for (const x of [0.22, 0.36, 0.64, 0.78]) { const q = g.createLinearGradient((x - 0.05) * w, 0, (x + 0.05) * w, 0); q.addColorStop(0, 'rgba(25,25,27,0)'); q.addColorStop(0.5, 'rgba(25,25,27,.32)'); q.addColorStop(1, 'rgba(25,25,27,0)'); g.fillStyle = q; g.fillRect((x - 0.05) * w, 0, 0.1 * w, w); }
@@ -78,7 +81,7 @@ export function createMaterials() {
   const plaster = ground(256, [235, 233, 228], 12, 91, null, 1.2), conc = ground(256, [186, 183, 176], 20, 92, null, 1.6);
   M.plaster = std({ ...plaster, roughness: 0.88, vertexColors: true }); M.concrete = std({ ...conc, roughness: 0.92, vertexColors: true });
   M.roof = std({ ...ground(256, [128, 124, 119], 26, 93, null, 2), roughness: 0.95, vertexColors: true });
-  M.tile = std({ ...ground(256, [214, 120, 84], 16, 94, (g, h, r, w) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { g.fillStyle = `rgba(60,20,10,${0.1 + r() * 0.2})`; g.fillRect(x * 16, y * 16 + 12, 16, 4); const q = h.createLinearGradient(x * 16, 0, x * 16 + 16, 0); q.addColorStop(0, '#444'); q.addColorStop(0.5, '#ddd'); q.addColorStop(1, '#444'); h.fillStyle = q; h.fillRect(x * 16, y * 16, 16, 13); h.fillStyle = '#222'; h.fillRect(x * 16, y * 16 + 13, 16, 3); } }, 2.5), roughness: 0.8, vertexColors: true });
+  M.tile = std({ ...sur('tile'), roughness: 1, vertexColors: true });
   M.paint = std({ roughness: 0.55, metalness: 0.05, vertexColors: true }); M.steel = std({ roughness: 0.38, metalness: 0.85, vertexColors: true });
   M.glassy = std({ color: 0x8fb6c4, roughness: 0.06, metalness: 0.7, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
   M.lampGlow = std({ color: 0x222222, emissive: 0xffd6a0, emissiveIntensity: 0, vertexColors: false });
@@ -86,14 +89,14 @@ export function createMaterials() {
   const sg = signAtlas(); M.sign = std({ ...sg, emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.4, side: THREE.DoubleSide });
   M.road = std({ ...roadTex('std'), roughness: 0.92 }); M.roadWide = std({ ...roadTex('wide'), roughness: 0.92 }); M.roadPlain = std({ ...roadTex('plain'), roughness: 0.92 });
   M.mark = std({ color: 0xd6d6d0, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-  M.walk = std({ ...ground(512, [178, 172, 162], 14, 95, (g, h, r, w) => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = `rgba(${r() < 0.5 ? '255,250,240' : '60,55,50'},${r() * 0.1})`; g.fillRect(i * 128, j * 128, 128, 128); } g.fillStyle = h.fillStyle = 'rgba(40,38,36,.7)'; for (let i = 0; i < 4; i++) { g.fillRect(i * 128, 0, 3, w); g.fillRect(0, i * 128, w, 3); h.fillRect(i * 128, 0, 4, w); h.fillRect(0, i * 128, w, 4); } }, 2), roughness: 0.88, vertexColors: true });
+  M.walk = std({ ...sur('walk'), roughness: 1, vertexColors: true });
   // calçadão com ondas (padrão próprio em três cores)
   M.promenade = std({ ...ground(512, [214, 205, 188], 9, 96, (g, h, r, w) => { for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? 'rgba(38,120,122,.62)' : 'rgba(196,92,84,.55)'; g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, k * 128 + 40 + Math.sin((x / w) * Math.PI * 4) * 22); for (let x = w; x >= 0; x -= 8) g.lineTo(x, k * 128 + 82 + Math.sin((x / w) * Math.PI * 4 + 0.7) * 22); g.fill(); } }, 1.2), roughness: 0.85, vertexColors: true });
   M.grassTex = ground(512, [128, 128, 128], 44, 97, null, 1.4);
-  M.lawn = std({ map: M.grassTex.map, normalMap: M.grassTex.normalMap, roughness: 0.96, vertexColors: true });
-  M.wood = std({ ...ground(256, [168, 128, 90], 18, 98, (g, h, r, w) => { for (let i = 0; i < 8; i++) { g.fillStyle = `rgba(50,30,15,${r() * 0.25})`; g.fillRect(0, i * 32, w, 32); g.fillStyle = h.fillStyle = '#2a1c12'; g.fillRect(0, i * 32, w, 2); h.fillRect(0, i * 32, w, 3); } }, 2), roughness: 0.85, vertexColors: true });
+  M.lawn = std({ map: TEXTURES.sur_grass_c, normalMap: TEXTURES.sur_grass_n, roughness: 0.96, vertexColors: true });
+  M.wood = std({ ...sur('wood'), roughness: 1, vertexColors: true }); M.rock = std({ ...sur('rock'), roughness: 1, vertexColors: true });
   const leaf = (k, o) => std({ map: TEXTURES[k], alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75, vertexColors: true, ...o });
-  M.palm = leaf('palm'); M.leaves = leaf('leaves'); M.bark = std({ ...ground(128, [142, 122, 98], 34, 99, (g, h, r, w) => { for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(50,38,26,.5)'; g.fillRect(0, i * 16, w, 3); h.fillStyle = '#333'; h.fillRect(0, i * 16, w, 4); } }, 2.4), roughness: 0.95, vertexColors: true });
+  M.palm = leaf('palm'); M.leaves = leaf('leaves'); M.grass = leaf('grass', { alphaTest: 0.35, roughness: 0.9 }); M.bark = std({ ...ground(128, [142, 122, 98], 34, 99, (g, h, r, w) => { for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(50,38,26,.5)'; g.fillRect(0, i * 16, w, 3); h.fillStyle = '#333'; h.fillRect(0, i * 16, w, 4); } }, 2.4), roughness: 0.95, vertexColors: true });
   M.pool = new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffb870, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, fog: false });
   M.poolWater = std({ color: 0x35c3d6, roughness: 0.05, metalness: 0.1, emissive: 0x1a8a9c, emissiveIntensity: 0.25 });
   M.night = ['glass', 'office', 'deco', 'brick', 'house', 'store'];

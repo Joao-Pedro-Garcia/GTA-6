@@ -1,13 +1,13 @@
 """Fachadas: modela cada módulo em 3D (4 vãos × 4 andares, 12,8 m) e renderiza cor, normal, rugosidade/metal e emissão em projeção ortográfica.
 Saída: assets/tex/fac_<nome>_{c,n,o,e}.png"""
 import sys, os; sys.path.insert(0, os.path.dirname(__file__)); from mn import *; import numpy as np
-SIZE = 1024
+SIZE = int(os.environ.get('SIZE', 1024))
 def mat(name, col, rough=.8, metal=0, emit=None):
     m = bpy.data.materials.get(name)
     if m: return m
     m = bpy.data.materials.new(name); m.use_nodes = True; m['c'] = col if not isinstance(col, int) else srgb(col); m['r'] = rough; m['m'] = metal; m['e'] = emit or (0, 0, 0); return m
 class Fac:
-    def __init__(s, W, H, seed): s.W, s.H, s.r, s.n = W, H, random.Random(seed), 0; reset(); s.bms = {}; s.holes = []
+    def __init__(s, W, H, seed, smooth=0): s.W, s.H, s.r, s.n = W, H, random.Random(seed), smooth; reset(); s.bms = {}; s.holes = []
     def box(s, m, x, y, z, w, d, h, bevel=.012):  # y: profundidade do centro (negativo = para fora)
         # repete nas bordas para ladrilhar
         for ox in (-s.W, 0, s.W):
@@ -17,6 +17,13 @@ class Fac:
                 b = s.bms.setdefault(m.name, bmesh.new()); t = bmesh.new(); bmesh.ops.create_cube(t, size=1, matrix=Matrix.Diagonal((w, d, h, 1)))
                 if bevel: bmesh.ops.bevel(t, geom=t.edges[:], offset=min(bevel, w * .4, d * .4, h * .4), segments=2, affect='EDGES', profile=.5)
                 bmesh.ops.translate(t, verts=t.verts[:], vec=(X, y, Z + h / 2)); me = bpy.data.meshes.new('x'); t.to_mesh(me); t.free(); b.from_mesh(me); bpy.data.meshes.remove(me)
+    def add(s, m, fn, copies=True):
+        """malha livre repetida nas bordas"""
+        t = bmesh.new(); fn(t); me = bpy.data.meshes.new('x'); t.to_mesh(me); t.free(); b = s.bms.setdefault(m.name, bmesh.new())
+        for ox in ((-s.W, 0, s.W) if copies else (0,)):
+            for oz in ((-s.H, 0, s.H) if copies else (0,)): n = len(b.verts); b.from_mesh(me); b.verts.ensure_lookup_table(); bmesh.ops.translate(b, verts=b.verts[n:], vec=(ox, 0, oz))
+        bpy.data.meshes.remove(me)
+    def ell(s, m, x, y, z, a, b, c, rot=0): s.add(m, lambda t: bmesh.ops.create_uvsphere(t, u_segments=20, v_segments=14, radius=1, matrix=Matrix.Translation((x, y, z)) @ Matrix.Rotation(rot, 4, 'Y') @ Matrix.Diagonal((a, b, c, 1))), False)
     def wall(s, m, y0, th=.5):
         """parede com vãos: grade de células sem as aberturas registradas"""
         X = sorted({0, s.W, *[q for a, b, w, h in s.holes for q in (a, a + w)]}); Z = sorted({0, s.H, *[q for a, b, w, h in s.holes for q in (b, b + h)]})
@@ -39,10 +46,12 @@ class Fac:
         for xx in (x, x + w): s.box(m, xx, y, z, t, d, h)
         for i in range(1, bars[0]): s.box(m, x + w * i / bars[0], y + .02, z, t * .7, d * .7, h)
         for i in range(1, bars[1]): s.box(m, x + w / 2, y + .02, z + h * i / bars[1], w, d * .7, t * .7)
-    def out(s, name):
+    def out(s, name, pre='fac', tint=None):
         for n, b in s.bms.items():
             me = bpy.data.meshes.new(n); b.to_mesh(me); b.free(); me.materials.append(bpy.data.materials[n]); bpy.context.scene.collection.objects.link(bpy.data.objects.new(n, me))
-        sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = False; sc.render.resolution_x = SIZE; sc.render.resolution_y = int(SIZE * s.H / s.W); sc.view_settings.view_transform = 'Raw'; sc.display_settings.display_device = 'sRGB'; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '32'; sc.cycles.pixel_filter_type = 'BLACKMAN_HARRIS'
+        sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.use_denoising = False
+        for o_ in bpy.data.meshes: o_.polygons.foreach_set('use_smooth', [s.n == 1] * len(o_.polygons))
+        sc.render.resolution_x = SIZE; sc.render.resolution_y = int(SIZE * s.H / s.W); sc.view_settings.view_transform = 'Raw'; sc.display_settings.display_device = 'sRGB'; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '32'; sc.cycles.pixel_filter_type = 'BLACKMAN_HARRIS'
         c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = max(s.W, s.H); co = bpy.data.objects.new('c', c); co.location = (s.W / 2, -20, s.H / 2); co.rotation_euler = (math.pi / 2, 0, 0); sc.collection.objects.link(co); sc.camera = co; w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0, 0, 0, 1)
         P = {}
         for mode in ('c', 'n', 'o', 'e', 'ao'):
@@ -51,16 +60,17 @@ class Fac:
                 if mode == 'n': g = nt.nodes.new('ShaderNodeNewGeometry'); nt.links.new(g.outputs['Normal'], e.inputs[0])
                 elif mode == 'ao': a = nt.nodes.new('ShaderNodeAmbientOcclusion'); a.samples = 16; a.inputs['Distance'].default_value = .8; nt.links.new(a.outputs['AO'], e.inputs[0])
                 else: v = {'c': m['c'], 'o': (1, m['r'], m['m']), 'e': m['e']}[mode]; e.inputs[0].default_value = (*v, 1)
-            sc.cycles.samples = 24 if mode == 'ao' else 12; f = f'/tmp/fac_{name}_{mode}.exr'; sc.render.filepath = f; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(f); im.colorspace_settings.name = 'Non-Color'; a = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(a); P[mode] = a.reshape(im.size[1], im.size[0], 4)[..., :3].copy(); bpy.data.images.remove(im); os.remove(f)
+            sc.cycles.samples = 12 if mode == 'ao' else 6 if pre == 'sur' else 12; f = f'/tmp/{pre}_{name}_{mode}.exr'; sc.render.filepath = f; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(f); im.colorspace_settings.name = 'Non-Color'; a = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(a); P[mode] = a.reshape(im.size[1], im.size[0], 4)[..., :3].copy(); bpy.data.images.remove(im); os.remove(f)
         h, wd = P['c'].shape[:2]; rng = np.random.default_rng(3); ao = P['ao'].mean(2, keepdims=True)
         def noise(f):  # ruído periódico suave
             q = rng.random((f, f)); yy = np.linspace(0, f, h, endpoint=False); xx = np.linspace(0, f, wd, endpoint=False); y0 = yy.astype(int); x0 = xx.astype(int); ty = (yy - y0)[:, None]; tx = (xx - x0)[None]; ty = ty * ty * (3 - 2 * ty); tx = tx * tx * (3 - 2 * tx); A = q[np.ix_(y0, x0)]; B = q[np.ix_(y0, (x0 + 1) % f)]; C = q[np.ix_((y0 + 1) % f, x0)]; D = q[np.ix_((y0 + 1) % f, (x0 + 1) % f)]; return (A * (1 - tx) + B * tx) * (1 - ty) + (C * (1 - tx) + D * tx) * ty
         rough = P['o'][..., 1:2]; dirt = (noise(6) * .5 + noise(17) * .3 + noise(61) * .2)[..., None]; fine = rng.random((h, wd, 1)); wall = np.clip((rough - .3) * 3, 0, 1); lin = P['c'] * (.42 + .58 * ao) * (1 + wall * ((dirt - .5) * .34 + (fine - .5) * .09))
         sr = np.where(lin <= .0031308, lin * 12.92, 1.055 * np.clip(lin, 0, 1) ** (1 / 2.4) - .055); n = P['n']; N = np.stack([n[..., 0], n[..., 2], -n[..., 1]], -1); N[..., :2] += wall * (rng.random((h, wd, 2)) - .5) * .1; N /= np.linalg.norm(N, axis=2, keepdims=True) + 1e-6
         E = np.clip(P['e'], 0, 1) * (.6 + .4 * ao); E = np.where(E <= .0031308, E * 12.92, 1.055 * E ** (1 / 2.4) - .055); O = np.concatenate([ao, np.clip(rough + wall * (dirt - .5) * .2, .04, 1), P['o'][..., 2:3]], 2)
+        if tint: sr = tint(sr, noise, rng); 
         for k, v in (('c', sr), ('n', N * .5 + .5), ('o', O), ('e', E)):
-            im = bpy.data.images.new(k, wd, h); im.colorspace_settings.name = 'Non-Color'; px = np.ones((h, wd, 4), np.float32); px[..., :3] = np.clip(v, 0, 1); im.pixels.foreach_set(px.ravel()); im.filepath_raw = f'{ROOT}/tex/fac_{name}_{k}.png'; im.file_format = 'PNG'; im.save()
-        bpy.ops.wm.save_as_mainfile(filepath=f'{ROOT}/blend/fac_{name}.blend', compress=True); print('FAC', name, wd, h)
+            im = bpy.data.images.new(k, wd, h); im.colorspace_settings.name = 'Non-Color'; px = np.ones((h, wd, 4), np.float32); px[..., :3] = np.clip(v, 0, 1); im.pixels.foreach_set(px.ravel()); im.filepath_raw = f'{ROOT}/tex/{pre}_{name}_{k}.png'; im.file_format = 'PNG'; im.save()
+        bpy.ops.wm.save_as_mainfile(filepath=f'{ROOT}/blend/{pre}_{name}.blend', compress=True); print('FAC', name, wd, h)
 B = 3.2
 def office():
     f = Fac(12.8, 12.8, 1); w = mat('wall', 0xe4ded2, .88); w2 = mat('w2', 0xcfc6b6, .85); fr = mat('fr', 0x4a5055, .4, .6)
@@ -120,15 +130,19 @@ def metal():
     for pz in range(4): f.box(mat('gir', 0x8c9498, .5, .5), 6.4, .11, pz * B, 12.8, .06, .1, .01); [f.box(ru, x * .4 + .1, .085, pz * B + .035, .035, .03, .035, .008) for x in range(32)]
     f.out('metal')
 def store():
-    f = Fac(16, 4, 7); w = mat('wall', 0x8a8178, .7); fr = mat('fr', 0x2f3336, .4, .6); al = mat('al', 0xc9cdcf, .25, .85); f.box(mat('back', 0x2c2824, .9), 8, 1.1, 0, 16, .1, 4, 0); f.box(w, 8, .06, 3.45, 16, .5, .6, .02); f.box(w, 8, .1, 0, 16, .4, .35, .02); inside = mat('ins', 0x5a4c3e, .8, 0, (.62, .42, .24)); f.box(inside, 8, 1.0, .4, 16, .04, 3.0, 0); r = f.r; goods = [mat(f'go{i}', c, .7, 0, tuple(v * .5 for v in srgb(c))) for i, c in enumerate((0xd8574a, 0xe0a63a, 0x4a9d8e, 0x5b7bb0, 0xd9cfc0, 0xb0507e, 0x7fa05a))]
+    f = Fac(16, 4, 7, 0); w = mat('wall', 0x8a8178, .7); fr = mat('fr', 0x2f3336, .4, .6); al = mat('al', 0xc9cdcf, .25, .85); f.box(mat('back', 0x2c2824, .9), 8, 1.1, 0, 16, .1, 4, 0); f.box(w, 8, .06, 3.45, 16, .5, .6, .02); f.box(w, 8, .1, 0, 16, .4, .35, .02); inside = mat('ins', 0x5a4c3e, .8, 0, (.62, .42, .24)); f.box(inside, 8, 1.0, .4, 16, .04, 3.0, 0); r = f.r; goods = [mat(f'go{i}', c, .7, 0, tuple(v * .5 for v in srgb(c))) for i, c in enumerate((0xd8574a, 0xe0a63a, 0x4a9d8e, 0x5b7bb0, 0xd9cfc0, 0xb0507e, 0x7fa05a))]
     for i in range(4):
         x = i * 4; f.box(w, x, .0, 0, .42, .62, 3.6, .03); f.box(mat('lamp', 0xffffff, .4, 0, (1, .85, .6)), x + 2.1, .55, 3.24, 2.6, .12, .05, 0)
         for sh in range(3): f.box(mat('shelf', 0x8a6a48, .7, 0, (.22, .14, .07)), x + 1.15, .72, .75 + sh * .75, 1.6, .3, .05, .01); [f.box(r.choice(goods), x + .45 + q * .15, .7, .8 + sh * .75, r.uniform(.07, .13), .16, r.uniform(.16, .5), .012) for q in range(10)]
         if i % 2 == 0:
-            for mx in (2.6, 3.3): f.box(mat(f'man{int(mx * 10)}', 0xe8dccc, .7, 0, (.4, .3, .2)), x + mx, .7, .42, .1, .1, .8, .03); [f.box(mat('pant', 0x2c3444, .8, 0, (.08, .08, .1)), x + mx + q, .7, .5, .11, .14, .8, .04) for q in (-.075, .075)]; f.box(r.choice(goods), x + mx, .7, 1.22, .3, .2, .5, .07); [f.box(mat('man26', 0xe8dccc, .7, 0, (.4, .3, .2)), x + mx + q, .7, 1.2, .07, .09, .48, .03) for q in (-.2, .2)]; f.box(mat('man26', 0xe8dccc, .7), x + mx, .7, 1.78, .14, .16, .21, .06)
+            for q_, mx in enumerate((2.62, 3.32)):  # manequins com corpo de verdade
+                sk = mat('man', 0xe8dccc, .5, 0, (.4, .32, .22)); X = x + mx; tp = r.choice(goods); bt = mat(f'pant{q_}', (0x2c3444, 0xb8a888)[q_], .8, 0, (.08, .08, .1)); f.ell(sk, X, .7, 2.12, .075, .09, .11); f.ell(sk, X, .7, 1.98, .042, .04, .07); f.ell(tp, X, .7, 1.78, .165, .11, .15); f.ell(tp, X, .7, 1.6, .125, .1, .19); f.ell(tp, X, .7, 1.45, .145, .11, .1); f.ell(bt, X, .7, 1.36, .145, .11, .1)
+                for sd in (-1, 1): f.ell(tp, X + sd * .175, .7, 1.76, .05, .055, .13, sd * -.22); f.ell(sk, X + sd * .215, .7, 1.53, .034, .038, .17, sd * -.1); f.ell(sk, X + sd * .225, .68, 1.31, .026, .03, .075); f.ell(bt, X + sd * .072, .7, 1.12, .072, .08, .28, sd * -.03); f.ell(bt if q_ == 0 else sk, X + sd * .08, .7, .74, .05, .055, .28); f.ell(mat('sho', 0x2a2420, .5), X + sd * .085, .66, .47, .05, .09, .045)
+                f.box(mat('base', 0x9aa0a4, .3, .6), X, .7, .4, .4, .34, .035, .01)
             f.frame(x + .24, .42, 3.52, 2.98, fr, .08, .14, .14, (2, 1)); f.box(fr, x + 2, .14, 2.66, 3.5, .1, .06)
         else:
             f.frame(x + .24, .42, 1.7, 2.98, fr, .08, .14, .14); f.box(fr, x + 2, .14, 2.66, 3.5, .1, .06); f.frame(x + 2.1, .06, 1.6, 2.6, al, .09, .1, .1, (2, 1)); [f.box(al, x + 2.9 + q, .0, 1.0, .04, .08, .7, .015) for q in (-.12, .12)]; f.box(mat('mat', 0x3a3530, .95), x + 2.9, .1, 0, 1.6, .5, .08, .01)
     # reflexo suave do vidro: placa fina com rugosidade baixa é aplicada no ORM pelo jogo
     f.out('store')
-for n in (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['office', 'glass', 'deco', 'brick', 'house', 'metal', 'store']): globals()[n]()
+if __name__ == '__main__':
+  for n in (sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['office', 'glass', 'deco', 'brick', 'house', 'metal', 'store']): globals()[n]()

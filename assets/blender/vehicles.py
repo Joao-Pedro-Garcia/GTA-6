@@ -158,7 +158,7 @@ class Car:
             for q in ([fz, max(fz - .95, f(cab[1]) + .34)] if S['seats'] > 1 else [fz]):
                 b = y - .5 if S['cab'] else y - .48; hh = min(.62, (c.H if S['cab'] else 9) - .14 - b - .12 - .13); p.box('trim', x, -q, b, .5, .52, .17, col, .05); p.box('trim', x, -(q - .29), b + .12, .48, .15, hh, col, .055, Euler((.16, 0, 0))); p.box('trim', x, -(q - .35), b + .1 + hh, .25, .11, .15, col, .045)
                 for s in (-.2, .2): p.box('trim', x + s, -(q - .24), b + .14, .07, .12, .5, col, .03, Euler((.16, 0, 0)))
-        d = f(cab[3]) - .42; yd = min(y, tab(S['deck'], cab[3] + .02)) - .28; p.box('trim', 0, -d, yd, c.W * .7, .34, .22, 0x17181a, .05); p.box('trim', .38, -(d - .12), yd + .18, .36, .2, .08, 0x0f1011, .03); p.box('neon', .38, -(d - .2), yd + .11, .22, .02, .06, 0x2ac4c0); p.box('neon', 0, -(d - .175), yd + .08, .2, .02, .1, 0x9ad8e8)
+        d = f(cab[3]) - .42; yd = min(y, tab(S['deck'], cab[3] + .02)) - .28; p.box('trim', 0, -d, yd, c.W * .7, .34, .22, 0x17181a, .05); p.box('trim', .38, -(d - .12), yd + .18, .36, .2, .08, 0x0f1011, .03); p.box('neon', .38, -(d - .175), yd + .11, .22, .02, .06, 0x2ac4c0); p.box('neon', 0, -(d - .175), yd + .08, .2, .02, .1, 0x9ad8e8)
         m = Matrix.Translation((.38, -(d - .3), yd + .14)) @ Matrix.Rotation(-1.15, 4, 'X'); p.tube('trim', [m @ Vector((math.cos(a) * .175, math.sin(a) * .175, 0)) for a in [i / 16 * 2 * math.pi for i in range(17)]], .016, 6, 0x0b0c0d); p.tube('trim', [m @ Vector((-.16, 0, 0)), m @ Vector((.16, 0, 0))], .018, 5, 0x0b0c0d)
     def lights(c):
         S = c.S; p = c.p; w, a, b = S['head']; b = min(b, .74); sport = S is ST['sport'] or S is ST['cabrio']; h0 = (.44, .6) if sport else (.42, .62)
@@ -178,7 +178,7 @@ class Car:
         mt = (S['cab'][3] - .06) if S['cab'] else .585; q = c.surf(mt, .7)
         for s in (-1, 1):
             p.box('paint', s * (q.x + .13), q.y, q.z + .05, .22, .12, .15, 0xffffff, .045); p.box('chrome', s * (q.x + .13), q.y + .058, q.z + .068, .17, .012, .11, 0xc8d4da, .01); p.tube('trim', [(s * (q.x - .03), q.y, q.z), (s * (q.x + .08), q.y, q.z + .07)], .02, 6, 0x111214)
-        for t in [S['bp'] + .035] + ([S['bp'] - .19] if S['seats'] > 1 and S['cab'] else []): c.patch('chrome', t - .018, t + .018, .5, .53, .026, 0xc8ced2, 3, 1, True, .02)
+        for t in [S['bp'] + .035] + ([S['bp'] - .19] if S['seats'] > 1 and S['cab'] else []): c.patch('chrome', t - .018, t + .018, .5, .53, .02, 0xc8ced2, 3, 1, True, .034)
     def extras(c):
         S = c.S; p = c.p; f = c.f
         if S.get('spoiler'):

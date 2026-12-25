@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import * as MAP from './map.js';
 import { Batch } from './batch.js';
 import { createProps, PROP_COL } from './props.js';
+import { TEXTURES } from './assets.js';
 import { SIGNS, signUV } from './textures.js';
 import { rng, clamp, smooth, fbm, hash2 } from '../util.js';
 
@@ -24,7 +25,7 @@ export class City {
 
   /* ---------- terreno ---------- */
   terrain() {
-    const { data, w, h } = MAP.heightGrid, N = 30, geoM = (this.terrainMat = new THREE.MeshStandardMaterial({ map: this.M.grassTex.map, normalMap: this.M.grassTex.normalMap, roughness: 0.96, vertexColors: true }));
+    const { data, w, h } = MAP.heightGrid, N = 30, geoM = (this.terrainMat = terrainMaterial(this.M));
     const c = new THREE.Color(), t = new THREE.Color();
     for (let gj = 0; gj < h - 1; gj += N) for (let gi = 0; gi < w - 1; gi += N) {
       const ni = Math.min(N, w - 1 - gi), nj = Math.min(N, h - 1 - gj); let mx = -99; const p = [], nn = [], u = [], cc = [], ix = [];
@@ -203,8 +204,8 @@ export class City {
   nature(ctx, c) {
     const r = rng(c.k * 7 + 3), add = (type, x, z, s = 1) => this.prop(ctx, type, x, MAP.terrainHeight(x, z) - 0.05, z, r() * 6.28, s);
     for (let i = 0; i < 190; i++) { const x = c.x0 + r() * CX, z = c.z0 + r() * CZ; if (x > -492 && x < 645 && z > -612 && z < 1000 || MAP.roadAt(x, z, 5)) continue; if (x < -280 && x > -900 && z > 755 && z < 1015) continue; const h = MAP.terrainHeight(x, z), cd = MAP.coastDist(x, z); if (h < WATER + 0.8 || this.farms.some(([a, q]) => Math.hypot(x - a, z - q) < 46)) continue;
-      const dens = fbm(x * 0.011, z * 0.011, 3); if (cd < 58) { if (r() < 0.16) add(r.pick(['palmA', 'palmC', 'palmB']), x, z); continue; } if (dens < 0.42 && r() < 0.86) { if (r() < 0.25) add('bush', x, z, 1 + r()); continue; } add(r.pick(['treeA', 'treeC', 'treeB', 'treeC', 'palmA', 'bush', 'agave', 'rock']), x, z, r.range(0.8, 1.35)); }
-    for (let i = 0; i < 260; i++) { const x = c.x0 + r() * CX, z = c.z0 + r() * CZ; if (x > -492 && x < 590 && z > -612 && z < 1000 || MAP.roadAt(x, z, 2) || MAP.terrainHeight(x, z) < WATER + 1.2 || MAP.coastDist(x, z) < 50 || (x < -280 && x > -900 && z > 755 && z < 1015)) continue; add('grassTuft', x, z, r.range(1, 1.9)); }
+      const dens = fbm(x * 0.011, z * 0.011, 3); if (cd < 58) { if (r() < 0.16) add(r.pick(['palmA', 'palmC', 'palmB']), x, z); continue; } if (dens < 0.42 && r() < 0.86) { if (r() < 0.25) add('bush', x, z, 1 + r()); continue; } add(r.pick(['treeA', 'treeC', 'treeB', 'treeC', 'palmA', 'bush', 'agave', r() < 0.5 ? 'rock' : 'rockB']), x, z, r.range(0.8, 1.35)); }
+    for (let i = 0; i < 620; i++) { const x = c.x0 + r() * CX, z = c.z0 + r() * CZ; if (x > -492 && x < 590 && z > -612 && z < 1000 || MAP.roadAt(x, z, 2) || MAP.terrainHeight(x, z) < WATER + 1.2 || MAP.coastDist(x, z) < 50 || (x < -280 && x > -900 && z > 755 && z < 1015)) continue; add(r() < 0.24 ? 'tallGrass' : 'grassTuft', x, z, r.range(0.8, 1.5)); }
     for (const [fx, fz] of this.farms) if (fx >= c.x0 && fx < c.x0 + CX && fz >= c.z0 && fz < c.z0 + CZ) { for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const x = fx - 18 + i * 4.8, z = fz - 42 + j * 2.9; if (!MAP.roadAt(x, z, 4)) add('crop', x, z); } for (let i = 0; i < 14; i++) { const x = fx - 21 + i * 3.1, z = fz - 14; if (!MAP.roadAt(x, z, 3)) { const y = MAP.terrainHeight(x, z); this.prop(ctx, 'fence', x, y, z, 0); } } }
     // praia: palmeiras, guarda-sóis, quiosques
     if (c.x0 + CX > 566 && c.x0 < 640) for (let i = 0; i < 90; i++) { const z = c.z0 + r() * CZ, x = 588 + r() * 32; if (z < -600 || z > 600 || (z > -310 && z < -290) || (z > 230 && z < 254)) continue; if (x < 594) { if (r() < 0.5) add(r.pick(['palmA', 'palmC']), x, z); } else if (r() < 0.55) add('umbrella', x, z); }
@@ -235,7 +236,7 @@ export class City {
   loadAll(px, pz) { for (let i = 0; i < 400; i++) { this.update(px, pz, 2); if (!this.job) { this.sinceScan = 99; this.update(px, pz, 2); if (!this.job) break; } } }
   finish(c, ctx) {
     c.group = new THREE.Group(); for (const m of ctx.b.meshes(this.M)) c.group.add(m); c.props = new THREE.Group(); c.trees = new THREE.Group(); c.inst = {};
-    for (const type in c.list) { const l = c.list[type], big = /palm[ABC]|tree/.test(type); const ims = this.props[type].map((q) => { const im = new THREE.InstancedMesh(q.g, q.m, l.length); im.castShadow = q.cast && !['bush', 'flower', 'crop', 'cone', 'grassTuft', 'agave'].includes(type); im.receiveShadow = q.name !== 'pool'; if (q.name === 'pool') im.renderOrder = 2; return im; });
+    for (const type in c.list) { const l = c.list[type], big = /palm[ABC]|tree/.test(type); const ims = this.props[type].map((q) => { const im = new THREE.InstancedMesh(q.g, q.m, l.length); im.castShadow = q.cast && !['bush', 'flower', 'crop', 'cone', 'grassTuft', 'tallGrass', 'agave'].includes(type); im.receiveShadow = q.name !== 'pool'; if (q.name === 'pool') im.renderOrder = 2; return im; });
       l.forEach(([x, y, z, yaw, s], i) => { M4.compose(V.set(x, y, z), Q.setFromAxisAngle(UP, yaw), SC.set(s, s, s)); for (const im of ims) im.setMatrixAt(i, M4); const pc = PROP_COL[type]; if (!pc) return; const col = this.world.pole(ctx.g, x, z, pc[0] * s, y - 0.5, y + pc[1] * s, pc[2] ? { breakF: pc[2] } : null); if (pc[2]) col.onBreak = (v) => this.break(c, type, i, v); });
       for (const im of ims) { im.computeBoundingSphere(); (big ? c.trees : c.props).add(im); } c.inst[type] = ims; }
     c.group.add(c.trees, c.props); this.scene.add(c.group); if (c.far) c.far.visible = false; c.props.visible = c.d < this.propRadius; c.state = 2; c.list = null;
@@ -250,6 +251,10 @@ export class City {
   }
   lampsNear(x, z, n) { const o = []; for (const c of this.chunks.values()) if (c.state === 2 && c.d < 60) for (const l of c.lamps) { const d = (l[0] - x) ** 2 + (l[2] - z) ** 2; if (d < 2500) o.push([d, l]); } return o.sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]); }
 }
+// Terreno: grama modelada onde é verde, areia/terra fina nas outras cores, com repetição quebrada por uma segunda escala
+function terrainMaterial(M) {
+  const m = new THREE.MeshStandardMaterial({ map: TEXTURES.sur_grass_c, normalMap: TEXTURES.sur_grass_n, roughness: 0.96, vertexColors: true }), dirt = M.grassTex.map;
+  m.onBeforeCompile = (s) => { s.uniforms.dirt = { value: dirt }; s.fragmentShader = 'uniform sampler2D dirt; float sandy;\n' + s.fragmentShader.replace('#include <map_fragment>', 'sandy=smoothstep(-.03,.05,vColor.r-vColor.g); vec2 gu=vMapUv*3.; vec3 gt=texture2D(map,gu).rgb*.72+texture2D(map,gu*.23+.37).rgb*.28; diffuseColor.rgb*=mix(gt,texture2D(dirt,vMapUv).rgb,sandy);').replace('#include <normal_fragment_maps>', 'vec3 mn=texture2D(normalMap,vNormalMapUv*3.).xyz*2.-1.; mn.xy*=normalScale*(1.-sandy)*.8; normal=normalize(tbn*mn);'); }; return m; }
 // fase 0/1 → 0 vermelho, 1 amarelo, 2 verde
 export function signalState(t) { const c = t % 28; return [c < 11 ? 2 : c < 13 ? 1 : 0, c >= 14 && c < 25 ? 2 : c >= 25 && c < 27 ? 1 : 0]; }
 export const signalFor = (n, horiz, t) => signalState(t)[(horiz ? 1 : 0) ^ ((AVE.indexOf(n.x) + STR.indexOf(n.z)) & 1)];

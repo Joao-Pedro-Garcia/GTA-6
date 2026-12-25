@@ -31,7 +31,7 @@ Também funciona com controle (gamepad) e toque.
 
 Personagens, veículos, fachadas, vegetação, objetos e marcos foram modelados por scripts em `assets/blender/` (Blender 5.x). Fontes `.blend` em `assets/blend/`, GLB em `assets/glb/`, texturas em `assets/tex/` e renders em `assets/renders/`.
 
-Para alterar um modelo: `blender -b -P assets/blender/characters.py` (ou `vehicles.py`, `facades.py`, `props.py`, `flora.py`, `landmarks.py`), depois `npm run pack` e `npm run build`. Os veículos são exportados em grupos: `TAG=a blender -b -P assets/blender/vehicles.py -- raio veleiro maraja joana ronda` (grupo b: jatoba sertao mula blindado taxi; grupo c: jamanta colibri tainha saveiro).
+Para alterar um modelo: `blender -b -P assets/blender/characters.py` (ou `vehicles.py`, `facades.py`, `props.py`, `flora.py`, `flora2.py`, `landmarks.py`), depois `npm run pack` e `npm run build`. Superfícies PBR: `surfaces.py -- walk wood tile grass asphalt fabric rock`. Animações: `anim.py`, sempre depois de `characters.py`. Tela de abertura: `keyart.py`. Os veículos são exportados em grupos: `TAG=a blender -b -P assets/blender/vehicles.py -- raio veleiro maraja joana ronda` (grupo b: jatoba sertao mula blindado taxi; grupo c: jamanta colibri tainha saveiro).
 
 ## Código
 

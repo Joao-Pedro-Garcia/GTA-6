@@ -139,7 +139,7 @@ def export(objs, name, blend=True):
     """GLB só com geometria (as texturas ficam em assets/tex) + .blend de trabalho."""
     if blend: bpy.ops.wm.save_as_mainfile(filepath=f'{ROOT}/blend/{name}.blend', compress=True)
     select(*objs)
-    bpy.ops.export_scene.gltf(filepath=f'{ROOT}/glb/{name}.glb', export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_tangents=False, export_animations=False, export_skins=any(o.type == 'ARMATURE' or o.parent for o in objs), export_image_format='NONE')
+    bpy.ops.export_scene.gltf(filepath=f'{ROOT}/glb/{name}.glb', export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_attributes=True, export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=True, export_tangents=False, export_animations=False, export_skins=any(o.type == 'ARMATURE' or o.parent for o in objs), export_image_format='NONE')
     for o in objs:
         if o.type == 'MESH': print('ASSET', name, o.name, 'tris', tris(o), 'mats', [m.name for m in o.data.materials])
 
