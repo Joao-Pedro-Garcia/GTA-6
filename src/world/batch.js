@@ -1,5 +1,6 @@
 // Acumulador de geometria por material; gera malhas únicas por região (poucas draw calls).
 import * as THREE from 'three';
+import { ASSETS } from './assets.js';
 const col = new THREE.Color();
 export class Batch {
   constructor() { this.b = new Map(); this.ox = 0; this.oy = 0; this.oz = 0; this.c = 1; this.s = 0; }
@@ -34,6 +35,13 @@ export class Batch {
       this.v(B, x + c * r0, y0, z + s * r0, c / l, sl / l, s / l, i / seg * 2, 0, col.r, col.g, col.b); this.v(B, x + c * r1, y0 + h, z + s * r1, c / l, sl / l, s / l, i / seg * 2, h / 2, col.r, col.g, col.b); }
     for (let i = 0; i < seg; i++) { const j = k + i * 2; B.i.push(j, j + 1, j + 3, j, j + 3, j + 2); }
     if (cap && r1 > 0.01) { const q = B.p.length / 3; this.v(B, x, y0 + h, z, 0, 1, 0, 0.5, 0.5, col.r, col.g, col.b); for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI * 2; this.v(B, x + Math.cos(a) * r1, y0 + h, z + Math.sin(a) * r1, 0, 1, 0, 0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5, col.r, col.g, col.b); } for (let i = 1; i <= seg; i++) B.i.push(q, q + i + 1, q + i); }
+  }
+  // insere um modelo do Blender na posição/rotação atual; tint multiplica a cor
+  asset(name, x = 0, y = 0, z = 0, yaw = 0, s = 1, tint) {
+    if (!ASSETS.has(name)) { console.info('modelo ausente:', name); return this; }
+    const S = [this.ox, this.oy, this.oz, this.c, this.s], [wx, wz] = this.world(x, z), y0 = this.oy + y, a = Math.atan2(this.s, this.c) + yaw; this.ox = wx; this.oy = y0; this.oz = wz; this.c = Math.cos(a); this.s = Math.sin(a); if (tint !== undefined) col.set(tint); else col.setRGB(1, 1, 1);
+    for (const { m, g } of ASSETS.get(name)) { const B = this.buf(m), k = B.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.color; for (let i = 0; i < P.count; i++) this.v(B, P.getX(i) * s, P.getY(i) * s, P.getZ(i) * s, N.getX(i), N.getY(i), N.getZ(i), U.getX(i), U.getY(i), C.getX(i) * col.r, C.getY(i) * col.g, C.getZ(i) * col.b); const I = g.index.array; for (let i = 0; i < I.length; i++) B.i.push(I[i] + k); }
+    [this.ox, this.oy, this.oz, this.c, this.s] = S; return this;
   }
   // tubo contínuo por centros {x,y,z,r}
   tube(m, P, seg = 8, color = 0xffffff) {

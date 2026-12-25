@@ -29,7 +29,7 @@ class Ped {
       case 'script': anim = this.anim || 'idle'; sp = this.v; param = this.param || 0; break;
     }
     if (this.st !== 'down') { G.world.pushOut(this, 0.28, this.y, 1.7); this.y = this.st === 'enter' || this.st === 'leave' ? CURB : G.world.floorAt(this.x, this.z, this.y + 0.2, 0.5); }
-    const r = this.char.root; r.position.set(this.x, this.y, this.z); r.rotation.y = this.yaw; r.visible = dP < 170; this.skip = (this.skip || 0) + dt; if (dP < 45 || this.skip > (dP < 90 ? 0.045 : 0.12)) { this.char.animate(this.skip, anim, sp, param, fall); this.skip = 0; } this.char.mesh.castShadow = dP < 55;
+    const r = this.char.root; r.position.set(this.x, this.y, this.z); r.rotation.y = this.yaw; r.visible = dP < 170; this.skip = (this.skip || 0) + dt; if (dP < 45 || this.skip > (dP < 90 ? 0.045 : 0.12)) { this.char.animate(this.skip, anim, sp, param, fall); this.skip = 0; } this.char.mesh.castShadow = dP < 55; if (!this.partner) this.char.setFar(dP > 32);
   }
   sigOk() { return true; }
   go(dx, dz, v, dt) { this.v += clamp(v - this.v, -9 * dt, 7 * dt); this.x += dx * this.v * dt; this.z += dz * this.v * dt; this.yaw = dampAngle(this.yaw, Math.atan2(dx, dz), 8, dt); }

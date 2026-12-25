@@ -68,8 +68,8 @@ export class Sky {
     // luz: sol de dia, lua à noite; troca suave quando a intensidade é mínima
     const ld = this.lightDir; if (el > -0.02) ld.copy(this.sunDir); else ld.set(-this.sunDir.x, Math.max(0.35, -this.sunDir.y), -this.sunDir.z + 0.3); ld.y = Math.max(ld.y, 0.09); ld.normalize();
     this.sun.color.copy(k.sun); this.sun.intensity = k.si * (el > -0.02 ? smooth(-0.02, 0.06, el) * 0.9 + 0.1 : smooth(-0.02, -0.12, el)) + this.flash * 2;
-    const wantR = (this.base || 85) * (this.night > 0.6 ? 1.5 : 1 + this.dusk * 0.8); if (Math.abs(wantR - this.range) > 6) this.setShadowRange(wantR);
-    const T = (2 * this.range) / 2048, f = focus; this.sun.target.position.set(Math.round(f.x / T) * T, Math.round(f.y / T) * T, Math.round(f.z / T) * T); this.sun.position.copy(this.sun.target.position).addScaledVector(ld, 260);
+    const wantR = (this.base || 85) * (this.onFoot ? 0.6 : 1) * (this.night > 0.6 ? 1.5 : 1 + this.dusk * 0.8); if (Math.abs(wantR - this.range) > 6) this.setShadowRange(wantR);
+    const T = (2 * this.range) / this.sun.shadow.mapSize.x, f = focus; this.sun.target.position.set(Math.round(f.x / T) * T, Math.round(f.y / T) * T, Math.round(f.z / T) * T); this.sun.position.copy(this.sun.target.position).addScaledVector(ld, 260);
     this.hemi.color.copy(k.top).lerp(k.hor, 0.5).lerp(C(0xffffff), 0.3 * this.dusk); this.hemi.groundColor.copy(k.hor).multiplyScalar(0.5); this.hemi.intensity = 1.05 * k.ai + this.night * 0.75; this.scene.environmentIntensity = 0.7 * k.ai + 0.2;
     this.scene.fog.color.copy(k.hor).lerp(k.top, 0.12); this.scene.fog.density = this.fogD * (1 + this.night * 0.25);
     this.rainU.a.value = this.rain; this.rainU.t.value = this.time; this.rainMesh.visible = this.rain > 0.03; if (cam) this.rainU.cam.value.copy(cam);

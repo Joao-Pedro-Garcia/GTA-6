@@ -2,7 +2,7 @@
 
 Jogo original de mundo aberto em 3D, no navegador. Você controla Nara e Téo Quental em Porto Solar, uma cidade litorânea fictícia, atrás do pai desaparecido.
 
-É uma obra independente: nomes, história, mapa, modelos, texturas, sons e músicas foram criados para este projeto (tudo gerado por código). Não usa nem recria material de nenhuma outra franquia.
+É uma obra independente: nomes, história, mapa, modelos, texturas, sons e músicas foram criados para este projeto (modelos em scripts do Blender, o resto por código). Não usa nem recria material de nenhuma outra franquia.
 
 ## Jogar
 
@@ -26,6 +26,12 @@ Para desenvolver: `npm install`, `npm run dev` e abra http://localhost:5173. `np
 | M / I / Esc | mapa / inventário / pausa |
 
 Também funciona com controle (gamepad) e toque.
+
+## Modelos (Blender)
+
+Personagens, veículos, fachadas, vegetação, objetos e marcos foram modelados por scripts em `assets/blender/` (Blender 5.x). Fontes `.blend` em `assets/blend/`, GLB em `assets/glb/`, texturas em `assets/tex/` e renders em `assets/renders/`.
+
+Para alterar um modelo: `blender -b -P assets/blender/characters.py` (ou `vehicles.py`, `facades.py`, `props.py`, `flora.py`, `landmarks.py`), depois `npm run pack` e `npm run build`. Os veículos são exportados em grupos: `TAG=a blender -b -P assets/blender/vehicles.py -- raio veleiro maraja joana ronda` (grupo b: jatoba sertao mula blindado taxi; grupo c: jamanta colibri tainha saveiro).
 
 ## Código
 

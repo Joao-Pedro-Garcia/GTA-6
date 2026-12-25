@@ -1,6 +1,7 @@
 // Texturas PBR procedurais (canvas): cor, normal, rugosidade/metal e emissão. Nenhum arquivo externo.
 import * as THREE from 'three';
 import { rng, fbm, noise2 } from '../util.js';
+import { TEXTURES } from './assets.js';
 
 const mk = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
 const css = (r, g, b) => `rgb(${r | 0},${g | 0},${b | 0})`, gray = (v) => css(v, v, v);
@@ -27,74 +28,6 @@ function normalFrom(hc, strength) {
   }
   g.putImageData(out, 0, 0); return tex(c, false);
 }
-// layers: desenha simultaneamente em cor, altura, ORM e emissão
-function layered(w, h, fn, { ns = 3, noise = 10, seed = 1 } = {}) {
-  const [cc, c] = mk(w, h), [hc, hg] = mk(w, h), [oc, o] = mk(w, h), [ec, e] = mk(w, h);
-  e.fillStyle = '#000'; e.fillRect(0, 0, w, h); hg.fillStyle = gray(128); hg.fillRect(0, 0, w, h); o.fillStyle = css(255, 215, 0); o.fillRect(0, 0, w, h);
-  const R = (x, y, ww, hh, col, height, rough, metal) => {
-    if (col) { c.fillStyle = col; c.fillRect(x, y, ww, hh); }
-    if (height !== undefined) { hg.fillStyle = gray(height); hg.fillRect(x, y, ww, hh); }
-    if (rough !== undefined) { o.fillStyle = css(255, rough * 255, (metal || 0) * 255); o.fillRect(x, y, ww, hh); }
-  };
-  fn({ c, h: hg, o, e, R, r: rng(seed) }); if (noise) speckle(c, w, h, noise, seed + 5);
-  return { map: tex(cc, true), normalMap: normalFrom(hc, ns), orm: tex(oc, false), emissiveMap: tex(ec, true) };
-}
-const WARM = ['#ffd9a0', '#ffc98a', '#fff0cf', '#cfe6ff', '#ffb870', '#ffe3b0'];
-function windowGlass(L, x, y, w, h, lit, o = {}) {
-  const { c, e, R, r } = L;
-  R(x, y, w, h, null, 70, 0.08, o.metal ?? 0.55);
-  const g = c.createLinearGradient(x, y, x + w * 0.4, y + h); g.addColorStop(0, o.top || '#5d7686'); g.addColorStop(1, o.bot || '#22313b'); c.fillStyle = g; c.fillRect(x, y, w, h);
-  if (r() < 0.55) { c.fillStyle = `rgba(225,215,195,${0.25 + r() * 0.35})`; const k = r() * 0.7; c.fillRect(x, y, w, h * k); } // persiana
-  if (lit) { const col = r.pick(WARM); e.globalAlpha = 0.45 + r() * 0.55; const g2 = e.createLinearGradient(x, y, x, y + h); g2.addColorStop(0, col); g2.addColorStop(1, '#6b4a26'); e.fillStyle = g2; e.fillRect(x, y, w, h);
-    if (r() < 0.6) { e.fillStyle = 'rgba(20,12,8,.75)'; const px = x + r() * w * 0.7; e.fillRect(px, y + h * 0.55, w * 0.2, h * 0.45); } e.globalAlpha = 1; }
-}
-const S = 512, B = S / 4;
-const FACADES = {
-  glass: () => layered(S, S, (L) => {
-    const { R, r } = L; R(0, 0, S, S, '#aab4ba', 150, 0.35, 0.8);
-    for (let j = 0; j < 4; j++) { R(0, j * B, S, 20, '#8d979d', 170, 0.4, 0.7);
-      for (let i = 0; i < 8; i++) windowGlass(L, i * 64 + 3, j * B + 22, 58, B - 24, r() < 0.3, { metal: 0.9, top: '#7fa3b5', bot: '#3a5566' }); }
-  }, { ns: 2, noise: 4, seed: 11 }),
-  office: () => layered(S, S, (L) => {
-    const { R, r } = L; R(0, 0, S, S, '#e4ded2', 160, 0.85);
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = i * B, y = j * B; R(x + 12, y + 30, B - 24, B - 46, '#c9c1b2', 110, 0.8); windowGlass(L, x + 17, y + 35, 45, B - 56, r() < 0.32); windowGlass(L, x + 66, y + 35, 45, B - 56, r() < 0.32); R(x + 8, y + B - 16, B - 16, 6, '#f2ecdf', 220, 0.8); }
-    for (let j = 0; j < 4; j++) R(0, j * B + 4, S, 4, '#bdb4a4', 90, 0.9);
-  }, { ns: 3, seed: 21 }),
-  deco: () => layered(S, S, (L) => {
-    const { R, r } = L; R(0, 0, S, S, '#f5efe6', 140, 0.9);
-    for (let j = 0; j < 4; j++) { const y = j * B; for (const k of [6, 14, 22]) R(0, y + k, S, 4, '#ffffff', 215, 0.8);
-      for (let i = 0; i < 4; i++) { const x = i * B; if (i % 2 === 0) { R(x + 14, y + 40, 100, 66, '#ddd3c4', 100, 0.8); windowGlass(L, x + 18, y + 44, 92, 58, r() < 0.36, { top: '#6fa5a8', bot: '#274a50' }); R(x + 62, y + 44, 4, 58, '#f8f8f4', 150, 0.6); }
-        else { R(x + 34, y + 38, 60, 86, '#ddd3c4', 100, 0.8); windowGlass(L, x + 38, y + 42, 52, 82, r() < 0.36, { top: '#6fa5a8', bot: '#274a50' }); } }
-      R(0, y + B - 8, S, 5, '#e5dccd', 180, 0.85); }
-  }, { ns: 3, seed: 31 }),
-  brick: () => layered(S, S, (L) => {
-    const { c, h, R, r } = L; R(0, 0, S, S, '#c9b9a8', 90, 0.95);
-    for (let y = 0; y < 64; y++) for (let x = -1; x < 16; x++) { const v = 0.82 + r() * 0.26, ox = (y % 2) * 16; c.fillStyle = css(205 * v, 150 * v, 126 * v); c.fillRect(x * 32 + ox + 1, y * 8 + 1, 30, 6); h.fillStyle = gray(150 + r() * 30); h.fillRect(x * 32 + ox + 1, y * 8 + 1, 30, 6); }
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = i * B + 32, y = j * B + 32; R(x - 6, y - 8, 76, 88, '#e8dfd0', 190, 0.8); windowGlass(L, x, y, 64, 72, r() < 0.4); R(x + 30, y, 4, 72, '#efe9df', 160, 0.6); R(x, y + 34, 64, 4, '#efe9df', 160, 0.6); R(x - 10, y + 76, 84, 8, '#d8cdbb', 225, 0.8); }
-  }, { ns: 3, seed: 41 }),
-  house: () => layered(S, S, (L) => {
-    const { R, r } = L; for (let y = 0; y < 32; y++) { R(0, y * 16, S, 16, css(240 - (y % 3) * 4, 236, 228), 150 + (y % 2) * 8, 0.85); R(0, y * 16 + 14, S, 2, '#b9b2a6', 60, 0.95); }
-    for (let j = 0; j < 4; j++) for (const i of [0, 2]) { const x = i * B + 40, y = j * B + 30; R(x - 8, y - 8, 116, 80, '#ffffff', 210, 0.7); windowGlass(L, x, y, 100, 64, r() < 0.5); R(x + 48, y, 4, 64, '#fff', 170, 0.6); R(x, y + 30, 100, 3, '#fff', 170, 0.6); }
-  }, { ns: 2.5, seed: 51 }),
-  metal: () => layered(S, S, (L) => {
-    const { c, R, r } = L; for (let x = 0; x < 64; x++) { const k = x % 4; R(x * 8, 0, 8, S, gray([205, 222, 205, 180][k]), [120, 200, 120, 60][k], 0.55, 0.35); }
-    for (let i = 0; i < 26; i++) { const x = r() * S, l = 60 + r() * 240, g = c.createLinearGradient(0, 0, 0, l); g.addColorStop(0, 'rgba(120,62,28,.5)'); g.addColorStop(1, 'rgba(120,62,28,0)'); c.save(); c.translate(x, r() * S * 0.4); c.fillStyle = g; c.fillRect(0, 0, 4 + r() * 12, l); c.restore(); }
-    for (const y of [0, 255]) R(0, y, S, 5, '#8c9094', 230, 0.6, 0.4);
-  }, { ns: 2.5, seed: 61 }),
-};
-function storefront() { // 1 andar × 4 vãos (16 m × 4 m)
-  return layered(1024, 256, (L) => {
-    const { c, e, R, r } = L; R(0, 0, 1024, 256, '#8a8178', 140, 0.7);
-    const goods = ['#d8574a', '#e0a63a', '#4a9d8e', '#5b7bb0', '#d9cfc0', '#b0507e'];
-    for (let i = 0; i < 4; i++) { const x = i * 256; R(x, 0, 256, 34, '#2c2b2d', 190, 0.5, 0.3); R(x, 0, 14, 256, '#5b5550', 210, 0.7);
-      const g = e.createLinearGradient(0, 40, 0, 230); g.addColorStop(0, '#ffe2b5'); g.addColorStop(1, '#8a5a30'); e.fillStyle = g; e.fillRect(x + 20, 44, 230, 180);
-      R(x + 20, 44, 230, 180, '#2a343a', 60, 0.08, 0.5);
-      for (let k = 0; k < 16; k++) { const gx = x + 26 + r() * 200, gh = 20 + r() * 60, gw = 10 + r() * 22; c.fillStyle = r.pick(goods); c.globalAlpha = 0.75; c.fillRect(gx, 224 - gh, gw, gh); c.globalAlpha = 1; e.fillStyle = 'rgba(30,14,8,.55)'; e.fillRect(gx, 224 - gh, gw, gh); }
-      for (const m of [94, 170]) { R(x + m, 44, 5, 180, '#c9c5bd', 200, 0.3, 0.8); e.fillStyle = '#000'; e.fillRect(x + m, 44, 5, 180); }
-      if (i % 2) { R(x + 99, 60, 71, 176, '#3c4a50', 90, 0.1, 0.5); R(x + 160, 130, 5, 34, '#e8e2d2', 220, 0.2, 0.9); }
-      R(x + 14, 226, 242, 30, '#6d655d', 170, 0.7); }
-  }, { ns: 2.5, seed: 71 });
-}
 function ground(w, base, vary, seed, extra, ns = 2) {
   const [c, g] = mk(w), [hc, hg] = mk(w), d = g.createImageData(w, w), q = hg.createImageData(w, w), r = rng(seed);
   for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
@@ -116,14 +49,6 @@ function roadTex(kind) { // u: largura (14 m), v: 16 m
     if (kind === 'wide') for (const x of [0.262, 0.732]) { g.fillRect(w * x, 0, 5, w * 0.22); g.fillRect(w * x, w * 0.5, 5, w * 0.22); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'destination-out'; g.globalCompositeOperation = 'source-over';
   }, 1.6);
-}
-function leafTex(kind) {
-  const [c, g] = mk(256), r = rng(kind.length * 9);
-  if (kind === 'palm') { // folha: nervura central + folíolos
-    g.strokeStyle = '#7d8a3c'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke();
-    for (let i = 0; i < 46; i++) { const x = 6 + i * 5.4, l = 112 * Math.sin(Math.min(1, (i + 5) / 22) * Math.PI / 2) * (i > 34 ? 1 - (i - 34) / 15 : 1); for (const s of [-1, 1]) { g.fillStyle = css(84 + r() * 44, 138 + r() * 52, 52 + r() * 24); g.beginPath(); g.moveTo(x, 128); g.lineTo(x + 22 + r() * 8, 128 + s * l); g.lineTo(x + 7, 128 + s * 4); g.fill(); } }
-  } else for (let i = 0; i < 330; i++) { const a = r() * 7, d = Math.sqrt(r()) * 112, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, k = 0.65 + r() * 0.5; g.save(); g.translate(x, y); g.rotate(r() * 7); g.fillStyle = css(104 * k, 156 * k, 66 * k); g.beginPath(); g.ellipse(0, 0, 11 + r() * 4, 4.5 + r() * 2, 0, 0, 7); g.fill(); g.restore(); }
-  const t = tex(c, true, false); return t;
 }
 export function glowTex() { const [c, g] = mk(128), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.3, 'rgba(255,255,255,.42)'); q.addColorStop(0.65, 'rgba(255,255,255,.1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return tex(c, true, false); }
 export function beamTex() { const [c, g] = mk(128, 256); const d = g.createImageData(128, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 128; x++) { const t = y / 256, w = 0.12 + t * 0.42, u = Math.abs(x / 128 - 0.5) / w, a = Math.max(0, 1 - u * u) * Math.min(1, t * 8) * Math.pow(1 - t, 1.5), i = (y * 128 + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255; d.data[i + 3] = a * 255; } g.putImageData(d, 0, 0); return tex(c, true, false); }
@@ -148,9 +73,8 @@ export const signUV = (i) => { const u = (i % 2) * 0.5, v = 1 - ((i >> 1) + 1) /
 
 export function createMaterials() {
   const M = {}, std = (o) => new THREE.MeshStandardMaterial(o);
-  const fac = (t, o = {}) => std({ map: t.map, normalMap: t.normalMap, roughnessMap: t.orm, metalnessMap: t.orm, roughness: 1, metalness: 1, emissiveMap: t.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0, vertexColors: true, ...o });
-  for (const k in FACADES) M[k] = fac(FACADES[k]());
-  M.store = fac(storefront());
+  const fac = (t, o = {}) => std({ map: TEXTURES[`fac_${t}_c`], normalMap: TEXTURES[`fac_${t}_n`], roughnessMap: TEXTURES[`fac_${t}_o`], metalnessMap: TEXTURES[`fac_${t}_o`], roughness: 1, metalness: 1, emissiveMap: TEXTURES[`fac_${t}_e`], emissive: 0xffffff, emissiveIntensity: 0, vertexColors: true, ...o });
+  for (const k of ['glass', 'office', 'deco', 'brick', 'house', 'metal', 'store']) M[k] = fac(k);
   const plaster = ground(256, [235, 233, 228], 12, 91, null, 1.2), conc = ground(256, [186, 183, 176], 20, 92, null, 1.6);
   M.plaster = std({ ...plaster, roughness: 0.88, vertexColors: true }); M.concrete = std({ ...conc, roughness: 0.92, vertexColors: true });
   M.roof = std({ ...ground(256, [128, 124, 119], 26, 93, null, 2), roughness: 0.95, vertexColors: true });
@@ -168,8 +92,8 @@ export function createMaterials() {
   M.grassTex = ground(512, [128, 128, 128], 44, 97, null, 1.4);
   M.lawn = std({ map: M.grassTex.map, normalMap: M.grassTex.normalMap, roughness: 0.96, vertexColors: true });
   M.wood = std({ ...ground(256, [168, 128, 90], 18, 98, (g, h, r, w) => { for (let i = 0; i < 8; i++) { g.fillStyle = `rgba(50,30,15,${r() * 0.25})`; g.fillRect(0, i * 32, w, 32); g.fillStyle = h.fillStyle = '#2a1c12'; g.fillRect(0, i * 32, w, 2); h.fillRect(0, i * 32, w, 3); } }, 2), roughness: 0.85, vertexColors: true });
-  const leaf = (k, o) => std({ map: leafTex(k), alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.75, vertexColors: true, ...o });
-  M.palm = leaf('palm'); M.leaves = leaf('broad'); M.bark = std({ ...ground(128, [142, 122, 98], 34, 99, (g, h, r, w) => { for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(50,38,26,.5)'; g.fillRect(0, i * 16, w, 3); h.fillStyle = '#333'; h.fillRect(0, i * 16, w, 4); } }, 2.4), roughness: 0.95, vertexColors: true });
+  const leaf = (k, o) => std({ map: TEXTURES[k], alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75, vertexColors: true, ...o });
+  M.palm = leaf('palm'); M.leaves = leaf('leaves'); M.bark = std({ ...ground(128, [142, 122, 98], 34, 99, (g, h, r, w) => { for (let i = 0; i < 8; i++) { g.fillStyle = 'rgba(50,38,26,.5)'; g.fillRect(0, i * 16, w, 3); h.fillStyle = '#333'; h.fillRect(0, i * 16, w, 4); } }, 2.4), roughness: 0.95, vertexColors: true });
   M.pool = new THREE.MeshBasicMaterial({ map: glowTex(), color: 0xffb870, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, fog: false });
   M.poolWater = std({ color: 0x35c3d6, roughness: 0.05, metalness: 0.1, emissive: 0x1a8a9c, emissiveIntensity: 0.25 });
   M.night = ['glass', 'office', 'deco', 'brick', 'house', 'store'];
