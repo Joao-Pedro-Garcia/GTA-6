@@ -333,7 +333,7 @@ def hangar():
         for (x0, z0), (x1, z1) in zip(a, a[1:]): quad(p, 'paint', [(x0, y, z0), (x1, y, z1), (x1, y + .4, z1), (x0, y + .4, z0)], 0x8a979e)
     for i, ((x0, z0), (x1, z1)) in enumerate(zip(arc, arc[1:])):  # arco da fachada
         beam(p, 'paint', (x0 * .995, -D, z0 * .995 + .02), (x1 * .995, -D, z1 * .995 + .02), .7, .7, TEAL)
-    prism_y(p, 'metal', [(x * .98, z * .98) for x, z in arc], D - .4, D - .15, 0xb8c4cc)
+    prism_y(p, 'metal', [(x * .997, z * .997) for x, z in arc], D - .4, D - .15, 0xb8c4cc)
     prism_y(p, 'metal', [(-16.6, 9.0)] + [(x * .975, z * .975) for x, z in arc[2:-2] if z * .975 > 9.0] + [(16.6, 9.0)], -D + .15, -D + .4, 0xb8c4cc)
     for s in (-1, 1): p.box('metal', s * 14.6, -D + .3, 0, 4.2, .25, 9.0, 0xb8c4cc)
     for i in range(4):  # portões de correr
@@ -441,7 +441,7 @@ def hull_loft(p, L, W, deck, col, boot, stripe, bottom=-.4, N=10, full=.45, deck
         for i in range(N):
             (y0, w0, h0), (y1, w1, h1) = at(i / N), at((i + 1) / N)
             P = [(s * (w0 + .04), y0, h0 - .08), (s * (w1 + .04), y1, h1 - .08), (s * (w1 + .02), y1, h1 + .05), (s * (w0 + .02), y0, h0 + .05)]
-            quad(p, 'paint', P if s > 0 else P[::-1], 0xd8d4c8)
+            quad(p, 'paint', P[::-1] if s > 0 else P, 0xd8d4c8)
     return at
 
 def yacht():
@@ -509,14 +509,15 @@ def kiosk():
     for i in range(14):  # fundo (+x) e laterais em tábuas
         y = -2.8 + i * .43; c = shade(wood, rnd.uniform(.82, 1.05))
         for x, o in ((1.955, -1), (2.045, 1)):
-            P = [(x, y - .2, .16), (x, y + .2, .16), (x, y + .2, 2.46), (x, y - .2, 2.46)]; quad(p, 'wood', P if o > 0 else P[::-1], c)
+            P = [(x, y - .216, .16), (x, y + .216, .16), (x, y + .216, 2.46), (x, y - .216, 2.46)]; quad(p, 'wood', P if o > 0 else P[::-1], c)
     for y in (-3.0, 3.0):
         for i in range(7):
             x, h, c = -1.3 + i * .505, 1.05 if i < 4 else 2.3, shade(wood, rnd.uniform(.82, 1.05))
             for dy in (-.045, .045):
-                P = [(x - .235, y + dy, .16), (x + .235, y + dy, .16), (x + .235, y + dy, .16 + h), (x - .235, y + dy, .16 + h)]; quad(p, 'wood', P if dy < 0 else P[::-1], c)
-    for i in range(14):  # balcão em -x
-        y = -2.8 + i * .43; quad(p, 'wood', [(-1.79, y + .2, .16), (-1.79, y - .2, .16), (-1.79, y - .2, 1.08), (-1.79, y + .2, 1.08)], shade((0x2a9d9a, 0xf2ead8)[i % 2], rnd.uniform(.9, 1.02)))
+                P = [(x - .253, y + dy, .16), (x + .253, y + dy, .16), (x + .253, y + dy, .16 + h), (x - .253, y + dy, .16 + h)]; quad(p, 'wood', P if dy < 0 else P[::-1], c)
+    p.box('wood', -1.75, 0, .16, .09, 5.9, .92, 0xf2ead8)  # balcão em -x
+    for i in range(7):
+        y = -2.55 + i * .85; quad(p, 'wood', [(-1.8, y + .21, .16), (-1.8, y - .21, .16), (-1.8, y - .21, 1.08), (-1.8, y + .21, 1.08)], shade(0x2a9d9a, rnd.uniform(.9, 1.05)))
     cbox(p, 'wood', -1.95, 0, 1.08, .7, 5.95, .09, 0x8a5c3a, .03)
     for y in (-1.3, 1.3):
         p.cyl('steel', -2.4, y, .16, .035, .035, .7, 5, 0x9aa2a8, cap=False); p.lathe('wood', [(.0, .82), (.2, .84), (.22, .9), (0, .93)], 6, CORAL, Matrix.Translation((-2.4, y, 0)))
@@ -551,9 +552,10 @@ def gasCanopy():
                 a = (a0 + k / 2) * PI / 2; pts.append(V3((cx * (hx - r) + r * math.cos(a), cy * (hy - r) + r * math.sin(a), z)))
         return pts
     loft(p, [rrect(11.75, 6.75, 5.2), rrect(12, 7, 5.3), rrect(12, 7, 6.2), rrect(11.8, 6.8, 6.3)], 'paint', white, smooth=True)
-    def band(mat, z0, z1, col, off):
-        loft(p, [rrect(12 + off * .3, 7 + off * .3, z0, 1.2), rrect(12 + off, 7 + off, z0, 1.2), rrect(12 + off, 7 + off, z1, 1.2)], mat, col, caps=False, smooth=False)
-    band('neon', 5.36, 5.6, 0xff7a3d, .09); band('neon', 5.76, 5.92, 0x2ac4c0, .09); band('paint', 6.16, 6.3, TEAL, .12)
+    def band(mat, z0, z1, col, off, top=False):
+        a, b, c, d = rrect(12 + off * .3, 7 + off * .3, z0, 1.2), rrect(12 + off, 7 + off, z0, 1.2), rrect(12 + off, 7 + off, z1, 1.2), rrect(11.8, 6.8, z1, 1.2)
+        loft(p, [b, c, d] if top else [a, b, c], mat, col, caps=False, smooth=False)
+    band('neon', 5.36, 5.6, 0xff7a3d, .09); band('neon', 5.76, 5.92, 0x2ac4c0, .09); band('paint', 6.16, 6.3, TEAL, .12, True)
     for x in (-8, 8):
         for y in (-3.6, 3.6):
             p.box('concrete', x, y, 0, .85, .85, .35, 0xd8d4cc)

@@ -107,7 +107,7 @@ def lamp():
     pts = [(0, 0, 6.55), (0, -.03, 6.95), (0, -.22, 7.27), (0, -.6, 7.45), (0, -1.15, 7.49), (0, -1.8, 7.42)]
     p.tube('paint', pts, [.06, .055, .05, .045, .042, .04], 6, DARK)
     p.tube('paint', [(0, -.03, 6.3), (0, -.3, 6.9), (0, -.72, 7.43)], .018, 4, DARK, False)
-    p.lathe('paint', [(0, 7.5), (.45, 7.49), (.75, 7.45), (1, 7.39), (.9, 7.35), (.66, 7.345)], 12, DARK,
+    p.lathe('paint', [(.66, 7.345), (.9, 7.35), (1, 7.39), (.75, 7.45), (.45, 7.49), (0, 7.5)], 12, DARK,
             Matrix.Translation((0, -2.15, 0)) @ Matrix.Diagonal((.2, .42, 1, 1)))
     p.lathe('lampGlow', [(0, 7.29), (.45, 7.3), (.66, 7.346)], 12, 0xfff0cf, Matrix.Translation((0, -2.2, 0)) @ Matrix.Diagonal((.2, .42, 1, 1)))
     p.lathe('paint', [(.06, 7.49), (.035, 7.54), (0, 7.56)], 6, 0x8d949a, Matrix.Translation((0, -2.05, -.03)))
@@ -137,7 +137,7 @@ def bin_():
     for x in (-.25, .25): beam(p, 'paint', (x, 0, .88), (x, 0, 1.02), .035, .09, DARK)
     p.lathe('paint', [(.31, 1.0), (.3, 1.04), (.2, 1.1), (0, 1.125)], 12, DARK)
     p.lathe('paint', [(0, .99), (.31, 1.0)], 12, DARK)
-    p.lathe('paint', [(0, .875), (.27, .89)], 12, 0x101214)
+    p.lathe('paint', [(.27, .89), (0, .875)], 12, 0x101214)
     return finish(p, 'bin', ao=.7, dist=.5)
 
 def hydrant():
@@ -258,7 +258,7 @@ def signalPole():
         for k in range(n + 1):
             a = -.25 + (PI + .5) * k / n; L = .09 + .1 * max(0, math.sin(a))
             V += [(hx + R * math.cos(a), -.18, z + R * math.sin(a)), (hx + R * math.cos(a), -.18 - L, z + R * math.sin(a) - .012)]
-        F = [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(n)]
+        F = [(2 * k, 2 * k + 2, 2 * k + 3, 2 * k + 1) for k in range(n)]
         p.poly('paint', V, F, blk, smooth=True); p.poly('paint', [(x, y, zz - .006) for x, y, zz in V], [f[::-1] for f in F], 0x0c0d0e, smooth=True)
     for x in (hx - .12, hx + .12): p.box('steel', x, 0, 6.48, .03, .08, .06, 0x8d949a)
     cbox(p, 'paint', 0, -.125, 1.05, .14, .08, .24, 0x8d949a, .012); p.cyl('paint', 0, -.17, 1.12, .03, .03, .012, 6, 0xd8b32a, rot=Y_AXIS)
@@ -402,7 +402,8 @@ def vent():
     for k in range(4):
         a = k * TAU / 4; rod(p, 'steel', (.17 * math.cos(a), .17 * math.sin(a), .6), (.2 * math.cos(a), .2 * math.sin(a), .74), .018, 0x6f767c, 3)
     p.lathe('steel', [(.38, .72), (.37, .76), (.18, .87), (0, .9)], 8, st)
-    p.lathe('steel', [(0, .73), (.38, .72)], 8, 0x6f767c)
+    p.lathe('steel', [(0, .71), (.38, .72)], 8, 0x6f767c)
+    ngon(p, 'steel', [(.2 * math.cos(k * TAU / 6), .2 * math.sin(k * TAU / 6), .618) for k in range(6)], 0x1c2024)
     return finish(p, 'vent', ao=.6, dist=.35)
 
 def antenna():
@@ -414,7 +415,7 @@ def antenna():
     for z, w in ((2.55, .95), (2.8, .75), (3.05, .55)):
         p.box('steel', 0, 0, z, w, .022, .022, st)
         for x in (-w / 2, w / 2) if z > 3 else (): p.box('paint', x, 0, z - .015, .03, .045, .052, 0xc4574a if z > 3 else 0xe8e6df)
-    p.lathe('paint', [(0, -.02), (.16, .0), (.27, .07), (.285, .075), (.16, .025), (0, .012)], 10, 0xe4e6e4, Matrix.Translation((0, -.09, 1.85)) @ Matrix.Rotation(PI / 2 - .25, 4, 'X'))
+    p.lathe('paint', [(0, -.02), (.16, -.005), (.27, .058), (.285, .075), (.16, .025), (0, .012)], 10, 0xe4e6e4, Matrix.Translation((0, -.09, 1.85)) @ Matrix.Rotation(PI / 2 - .25, 4, 'X'))
     rod(p, 'steel', (0, -.03, 1.72), (0, -.36, 1.92), .01, st, 3)
     cbox(p, 'paint', 0, -.37, 1.89, .05, .05, .06, 0x2b3136, .008)
     return finish(p, 'antenna', ao=.35, dist=.4)
