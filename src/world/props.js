@@ -13,7 +13,7 @@ function frond(b, x, y, z, a, len, droop, w, tint) { // folha de palmeira em 4 s
 export function createProps(M) {
   const P = {};
   const palm = (h, bend, seed) => build((b) => { const r = rng(seed), n = 7; let x = 0, y = 0;
-    for (let i = 0; i < n; i++) { const t = (i + 1) / n, nx = bend * t * t, l = h / n; b.cyl('bark', (x + nx) / 2, y, 0, 0.24 - 0.012 * i + (i ? 0 : 0.09), 0.235 - 0.012 * (i + 1), l + 0.05, 7, 0xd8c8b0, false); x = nx; y += l; }
+    const T = []; for (let i = 0; i <= n * 2; i++) { const t = i / (n * 2); T.push({ x: bend * t * t, y: h * t, z: 0, r: 0.23 - 0.085 * t + (i ? 0 : 0.12) }); } b.tube('bark', T, 9, 0xd8c8b0); x = bend; y = h;
     b.cyl('bark', x, y - 0.5, 0, 0.18, 0.3, 0.7, 7, 0x9aa66a); for (let i = 0; i < 15; i++) frond(b, x, y, 0, (i / 15) * 6.28 * 2.6 + r() * 0.3, 2.9 + r() * 0.9, 0.36 + (i / 15) * 0.26, 1.15, [0xffffff, 0xe6f0c8, 0xd8e4b0][i % 3]);
     for (let i = 0; i < 4; i++) b.cyl('paint', x + Math.cos(i * 1.6) * 0.3, y - 0.45, Math.sin(i * 1.6) * 0.3, 0.1, 0.13, 0.22, 5, 0x6b5a2a); }, M);
   P.palmA = palm(8.5, 1.1, 1); P.palmB = palm(6.2, -0.7, 2); P.palmC = palm(11.5, 1.8, 3);

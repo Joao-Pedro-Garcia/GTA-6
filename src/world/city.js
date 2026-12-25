@@ -35,7 +35,7 @@ export class City {
         p.push(x, a - drop, z); nn.push(nx / l, 2 * CELL / l, nz / l); u.push(x / 9, z / 9);
         const cd = MAP.coastDist(x, z), v = fbm(x * 0.02, z * 0.02, 3); c.setRGB(0.34 + v * 0.18, 0.46 + v * 0.12, 0.17); c.lerp(t.setRGB(0.62, 0.55, 0.28), smooth(0.45, 0.75, fbm(x * 0.007 + 40, z * 0.007, 3)) * 0.6);
         if (l > 0 && 2 * CELL / l < 0.93) c.lerp(t.setRGB(0.5, 0.42, 0.32), 0.7);
-        if (cd < 62 && !(z > 690 && x > -170)) c.lerp(t.setRGB(1.55, 1.38, 1.02), smooth(64, 46, cd)); if (a < WATER - 0.2) c.lerp(t.setRGB(0.75, 0.72, 0.52), 0.75);
+        if (cd < 62 && !(z > 690 && x > -170)) c.lerp(t.setRGB(1.18, 1.03, 0.76), smooth(64, 46, cd)); if (a < WATER - 0.2) c.lerp(t.setRGB(0.75, 0.72, 0.52), 0.75);
         if (z > 690 && x > -170 || z > 760 && z < 1010 && x < -290 && x > -890) c.setRGB(0.5, 0.5, 0.5);
         cc.push(c.r * 1.25, c.g * 1.25, c.b * 1.25);
       }
@@ -71,8 +71,8 @@ export class City {
     for (const n of nodes) { if (n.edges.some((e) => edges[e].pts.length > 2) && n.x < -485 || n.x < -490 || n.z < -610) { strip(B(n.x, n.z), 'roadPlain', [{ x: n.x - 5, z: n.z }, { x: n.x + 5, z: n.z }], 9, H, 16, 0.045); continue; }
       const w = n.x === 60 || n.x === 556 ? 18 : 14; strip(B(n.x, n.z), 'roadPlain', [{ x: n.x - w / 2, z: n.z }, { x: n.x + w / 2, z: n.z }], 14, H, 14); if (n.signal) this.signal(B(n.x, n.z), n, w / 2); }
     // orla: calçadão
-    const P = B(575, 0); for (let z = -600; z < 600; z += 100) { const b = B(575, z + 50); b.at(0, 0, 0); b.box('promenade', 576, -0.6, z + 50, 21, 0.62 + CURB, 100, 0xffffff, 10); }
-    this.world.box('static', 576, 0, 10.5, 600, -2, CURB, 0); void P;
+    const P = B(575, 0); for (let z = -600; z < 600; z += 100) { const b = B(575, z + 50); b.at(0, 0, 0); b.box('promenade', 576, -0.6, z + 50, 22, 0.62 + CURB, 100, 0xffffff, 10); }
+    this.world.box('static', 576, 0, 11, 600, -2, CURB, 0); void P;
     for (const [k, b] of batches) for (const m of b.meshes(this.M, { cast: false })) { if (m.name === 'paint' || m.name === 'concrete') m.castShadow = true; this.scene.add(m); void k; }
     // lâmpadas dos semáforos (6 malhas globais)
     for (let ph = 0; ph < 2; ph++) for (let c = 0; c < 3; c++) { const l = this.lampPts?.[ph]?.[c]; if (!l) continue; const g = new THREE.SphereGeometry(0.14, 8, 6), im = new THREE.InstancedMesh(g, this.signalMats[ph][c], l.length); l.forEach((p, i) => im.setMatrixAt(i, M4.makeTranslation(...p))); im.frustumCulled = false; this.scene.add(im); }
@@ -216,7 +216,7 @@ export class City {
     // praia: palmeiras, guarda-sóis, quiosques
     if (c.x0 + CX > 566 && c.x0 < 640) for (let i = 0; i < 90; i++) { const z = c.z0 + r() * CZ, x = 588 + r() * 32; if (z < -600 || z > 600 || (z > -310 && z < -290) || (z > 230 && z < 254)) continue; if (x < 594) { if (r() < 0.5) add(r.pick(['palmA', 'palmC']), x, z); } else if (r() < 0.55) add('umbrella', x, z); }
     if (c.x0 + CX > 566 && c.x0 < 640) for (let z = Math.ceil(c.z0 / 28) * 28; z < c.z0 + CZ; z += 28) if (z > -590 && z < 590) { this.prop(ctx, 'lamp', 566.4, CURB, z, -Math.PI / 2); if (z % 56) this.prop(ctx, 'bench', 584, CURB, z + 5, Math.PI / 2); else this.prop(ctx, 'palmA', 583, CURB, z + 9, z); }
-    for (const p of MAP.POIS) if ((p.id === 'food2' || p.id === 'prop3') && p.x >= c.x0 && p.x < c.x0 + CX && p.z >= c.z0 && p.z < c.z0 + CZ && ctx.b) { const b = ctx.b, x = p.x + 6, y = CURB; b.box('wood', x, y, p.z, 5, 3, 7, 0xf2d8a8, 3); b.hip('palm', x, y + 3, p.z, 5, 7, 2, 0xe8d090, 0.3, 1.3); b.box('paint', x - 2.7, y + 1, p.z, 0.6, 0.12, 6, 0xf7f3e8); if (p.id === 'food2') this.sign(b, 17, x - 2.6, y + 3.4, p.z, Math.PI / 2, 5.5, 1.4); this.world.box(ctx.g, x, p.z, 2.5, 3.5, 0, 3); }
+    for (const p of MAP.POIS) if ((p.id === 'food2' || p.id === 'prop3') && p.x >= c.x0 && p.x < c.x0 + CX && p.z >= c.z0 && p.z < c.z0 + CZ && ctx.b) { const b = ctx.b, x = p.x + 6, y = CURB; b.box('wood', x, y, p.z, 5, 3, 7, 0xf2d8a8, 3); b.hip('wood', x, y + 3, p.z, 5, 7, 2, 0xe8c878, 0.3, 1.3); b.box('paint', x - 2.7, y + 1, p.z, 0.6, 0.12, 6, 0xf7f3e8); if (p.id === 'food2') this.sign(b, 17, x - 3.9, y + 3.75, p.z, Math.PI / 2, 5.5, 1.4); this.world.box(ctx.g, x, p.z, 2.5, 3.5, 0, 3); }
     // margens do rio
     if (c.x0 < -140 && c.x0 + CX > -280) for (let i = 0; i < 40; i++) { const x = r() < 0.5 ? r.range(-271, -254) : r.range(-166, -149), z = c.z0 + r() * CZ; if (z < -590 || z > 590 || MAP.BRIDGES.some((q) => Math.abs(z - q) < 13) || MAP.terrainHeight(x, z) < -0.3) continue; add(r.pick(['palmB', 'bush', 'treeB', 'flower']), x, z); }
     // rodovia: postes
@@ -252,7 +252,7 @@ export class City {
   unload(c) { this.scene.remove(c.group); c.group.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh) o.geometry.dispose(); }); this.world.removeGroup('c' + c.k); c.group = c.props = c.trees = null; c.inst = null; c.lamps = []; c.state = 0; if (c.far) c.far.visible = true; }
   tick(dt, time, night) {
     for (let i = this.debris.length - 1; i >= 0; i--) { const d = this.debris[i]; d.t += dt; if (!d.rest) { d.v.y -= 12 * dt; d.g.position.addScaledVector(d.v, dt); d.g.rotateOnWorldAxis(d.ax, d.w * dt); const h = MAP.groundHeight(d.g.position.x, d.g.position.z, d.g.position.y + 1) + 0.15; if (d.g.position.y < h) { d.g.position.y = h; d.v.y = 0; d.v.multiplyScalar(0.6); d.w *= 0.5; if (d.v.length() < 0.6) d.rest = true; } } if (d.t > 14) { this.scene.remove(d.g); this.debris.splice(i, 1); } }
-    const M = this.M; for (const k of M.night) M[k].emissiveIntensity = night * (k === 'store' ? 0.95 : 0.8); M.lampGlow.emissiveIntensity = night * 5; M.pool.opacity = night * 0.34; M.pool.visible = night > 0.02; M.neon.color.setScalar(0.75 + night * 1.5); M.sign.emissiveIntensity = 0.25 + night * 1.5; M.poolWater.emissiveIntensity = 0.2 + night * 0.9;
+    const M = this.M; for (const k of M.night) M[k].emissiveIntensity = night * (k === 'store' ? 0.95 : 0.8); M.lampGlow.emissiveIntensity = night * 5; M.pool.opacity = night * 0.42; M.pool.visible = night > 0.02; M.neon.color.setScalar(0.75 + night * 1.5); M.sign.emissiveIntensity = 0.25 + night * 1.5; M.poolWater.emissiveIntensity = 0.2 + night * 0.9;
     const s = signalState(time); for (let p = 0; p < 2; p++) for (let c = 0; c < 3; c++) this.signalMats[p][c].emissiveIntensity = s[p] === c ? 3.2 : 0.02;
   }
   lampsNear(x, z, n) { const o = []; for (const c of this.chunks.values()) if (c.state === 2 && c.d < 60) for (const l of c.lamps) { const d = (l[0] - x) ** 2 + (l[2] - z) ** 2; if (d < 2500) o.push([d, l]); } return o.sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]); }
@@ -260,7 +260,7 @@ export class City {
 // casco simples: proa em +z
 export function hull(b, L, W, H, col, deck) {
   const N = 8, P = []; for (let i = 0; i <= N; i++) { const t = i / N, w = (W / 2) * (t < 0.55 ? 1 : Math.cos(((t - 0.55) / 0.45) * 1.52)), z = -L / 2 + t * L, k = 0.45 * t * t; P.push([w, z, k]); }
-  for (let i = 0; i < N; i++) { const [w0, z0, k0] = P[i], [w1, z1, k1] = P[i + 1]; b.quad('paint', [w0, H + k0, z0], [w0 * 0.72, -0.4 + k0, z0], [w1 * 0.72, -0.4 + k1, z1], [w1, H + k1, z1], null, col); b.quad('paint', [-w0 * 0.72, -0.4 + k0, z0], [-w0, H + k0, z0], [-w1, H + k1, z1], [-w1 * 0.72, -0.4 + k1, z1], null, col); b.quad('wood', [-w0, H + k0 - 0.12, z0], [w0, H + k0 - 0.12, z0], [w1, H + k1 - 0.12, z1], [-w1, H + k1 - 0.12, z1], [0, 0, 1, 1], deck); for (const s of [-1, 1]) { const A = [s * (w0 + 0.04), H + k0 - 0.06, z0], B = [s * (w1 + 0.04), H + k1 - 0.06, z1], C = [s * (w1 + 0.04), H + k1 + 0.09, z1], D = [s * (w0 + 0.04), H + k0 + 0.09, z0]; s < 0 ? b.quad('paint', A, B, C, D, null, 0x2a9d9a) : b.quad('paint', B, A, D, C, null, 0x2a9d9a); } }
+  for (let i = 0; i < N; i++) { const [w0, z0, k0] = P[i], [w1, z1, k1] = P[i + 1]; b.quad('paint', [w0, H + k0, z0], [w0 * 0.72, -0.4 + k0, z0], [w1 * 0.72, -0.4 + k1, z1], [w1, H + k1, z1], null, col); b.quad('paint', [-w0 * 0.72, -0.4 + k0, z0], [-w0, H + k0, z0], [-w1, H + k1, z1], [-w1 * 0.72, -0.4 + k1, z1], null, col); b.quad('wood', [w0, H + k0 - 0.12, z0], [-w0, H + k0 - 0.12, z0], [-w1, H + k1 - 0.12, z1], [w1, H + k1 - 0.12, z1], [0, 0, 1, 1], deck); for (const s of [-1, 1]) { const A = [s * (w0 + 0.04), H + k0 - 0.06, z0], B = [s * (w1 + 0.04), H + k1 - 0.06, z1], C = [s * (w1 + 0.04), H + k1 + 0.09, z1], D = [s * (w0 + 0.04), H + k0 + 0.09, z0]; s < 0 ? b.quad('paint', A, B, C, D, null, 0x2a9d9a) : b.quad('paint', B, A, D, C, null, 0x2a9d9a); } }
   b.quad('paint', [W * 0.36, -0.4, -L / 2], [-W * 0.36, -0.4, -L / 2], [-W / 2, H, -L / 2], [W / 2, H, -L / 2], null, col);
 }
 // fase 0/1 → 0 vermelho, 1 amarelo, 2 verde

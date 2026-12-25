@@ -35,6 +35,12 @@ export class Batch {
     for (let i = 0; i < seg; i++) { const j = k + i * 2; B.i.push(j, j + 1, j + 3, j, j + 3, j + 2); }
     if (cap && r1 > 0.01) { const q = B.p.length / 3; this.v(B, x, y0 + h, z, 0, 1, 0, 0.5, 0.5, col.r, col.g, col.b); for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI * 2; this.v(B, x + Math.cos(a) * r1, y0 + h, z + Math.sin(a) * r1, 0, 1, 0, 0.5 + Math.cos(a) * 0.5, 0.5 + Math.sin(a) * 0.5, col.r, col.g, col.b); } for (let i = 1; i <= seg; i++) B.i.push(q, q + i + 1, q + i); }
   }
+  // tubo contínuo por centros {x,y,z,r}
+  tube(m, P, seg = 8, color = 0xffffff) {
+    const B = this.buf(m), k = B.p.length / 3; col.set(color); let L = 0;
+    P.forEach((p, i) => { if (i) L += Math.hypot(p.x - P[i - 1].x, p.y - P[i - 1].y, p.z - P[i - 1].z); for (let j = 0; j <= seg; j++) { const a = (j / seg) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); this.v(B, p.x + c * p.r, p.y, p.z + s * p.r, c, 0.05, s, (j / seg) * 2, L / 1.2, col.r, col.g, col.b); } });
+    for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < seg; j++) { const a = k + i * (seg + 1) + j, b = a + seg + 1; B.i.push(a, b, b + 1, a, b + 1, a + 1); }
+  }
   // telhado de quatro águas / duas águas
   hip(m, x, y, z, w, d, h, color, ridge = 0.4, over = 0.6) {
     const a = x - w / 2 - over, b = x + w / 2 + over, c = z - d / 2 - over, e = z + d / 2 + over, t = y + h, us = 2.4;

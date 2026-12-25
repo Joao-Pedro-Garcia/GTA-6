@@ -23,7 +23,7 @@ export class VehicleBody {
     this.input = { throttle: 0, brake: 0, steer: 0, hand: false };
     this.steer = 0; this.speed = 0; this.slip = 0; this.rpm = 0; this.gear = 0; this.grounded = 0; this.wet = 0; this.surface = 'road';
     this.gripMul = 1; this.powerMul = 1; this.brakeMul = 1; this.engineOn = true; this.lean = 0; this.sleep = 0; this.airTime = 0; this.shift = 0;
-    this.comY = this.boat ? 0.35 : s.r + (this.moto ? 0.34 : 0.22);
+    this.comY = this.boat ? 0.12 : s.r + (this.moto ? 0.34 : 0.22);
     this.rest = 0.34; this.k = (s.mass * G * 2.35 * s.spring); this.c = 2 * Math.sqrt(this.k / 4 * s.mass / 4) * 0.52;
     const tx = this.moto ? 0.2 : s.W / 2 - 0.17;
     this.wheels = [];
@@ -156,7 +156,7 @@ export class VehicleBody {
 
   stepBoat(dt, vf) {
     const s = this.spec, inp = this.input; this.grounded = 0;
-    const t = performance.now() / 1000; let sub = 0; const area = (s.mass * G) / 0.42;
+    const t = performance.now() / 1000; let sub = 0; const area = (s.mass * G) / 0.25;
     for (let i = 0; i < 6; i++) {
       v1.set((i & 1 ? 1 : -1) * s.W * 0.4, -0.3, (i < 2 ? 1 : i < 4 ? 0 : -1) * s.L * 0.4).applyQuaternion(this.quat).add(this.pos);
       const wh = waveHeight(v1.x, v1.z, t), d = wh - v1.y, gh = terrainHeight(v1.x, v1.z) + 0.1;

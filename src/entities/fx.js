@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { smokeTex } from '../world/textures.js';
 const N = 700;
-const TYPE = { smoke: { c: [0.75, 0.75, 0.75], s: 0.6, g: 0.5, up: 0.6, l: 1.3, a: 0.4 }, dark: { c: [0.12, 0.12, 0.13], s: 0.6, g: 1, up: 1.6, l: 1.9, a: 0.55 }, dust: { c: [0.72, 0.62, 0.46], s: 0.5, g: 1.3, up: 0.7, l: 1.1, a: 0.4 }, splash: { c: [0.92, 0.97, 1], s: 0.3, g: 1, up: 0, l: 0.8, a: 0.75, w: 9 }, spark: { c: [3, 1.7, 0.6], s: 0.09, g: -0.05, up: 0, l: 0.45, a: 1, w: 11 }, glass: { c: [0.7, 0.9, 1], s: 0.07, g: 0, up: 0, l: 0.8, a: 0.9, w: 11 }, cash: { c: [0.5, 2.2, 1.4], s: 0.16, g: 0, up: 1.4, l: 0.9, a: 1 }, spray: { c: [0.75, 0.82, 0.9], s: 0.5, g: 1, up: 0.5, l: 0.55, a: 0.2 } };
+const TYPE = { smoke: { c: [0.75, 0.75, 0.75], s: 0.6, g: 0.5, up: 0.6, l: 1.3, a: 0.4 }, dark: { c: [0.12, 0.12, 0.13], s: 0.6, g: 1, up: 1.6, l: 1.9, a: 0.55 }, dust: { c: [0.72, 0.62, 0.46], s: 0.5, g: 1.3, up: 0.7, l: 1.1, a: 0.4 }, splash: { c: [0.9, 0.96, 1], s: 0.1, g: 0.75, up: 0, l: 0.7, a: 0.3, w: 9 }, spark: { c: [3, 1.7, 0.6], s: 0.09, g: -0.05, up: 0, l: 0.45, a: 1, w: 11 }, glass: { c: [0.7, 0.9, 1], s: 0.07, g: 0, up: 0, l: 0.8, a: 0.9, w: 11 }, cash: { c: [0.5, 2.2, 1.4], s: 0.16, g: 0, up: 1.4, l: 0.9, a: 1 }, spray: { c: [0.75, 0.82, 0.9], s: 0.5, g: 1, up: 0.5, l: 0.55, a: 0.2 } };
 export class FX {
   constructor(scene) {
     this.p = new Float32Array(N * 3).fill(-999); this.c = new Float32Array(N * 4); this.s = new Float32Array(N); this.v = new Float32Array(N * 3); this.life = new Float32Array(N); this.max = new Float32Array(N); this.k = new Array(N).fill(null); this.i = 0;

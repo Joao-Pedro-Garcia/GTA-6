@@ -6,7 +6,7 @@ import { lerp, clamp } from '../util.js';
 const std = (o) => new THREE.MeshStandardMaterial(o);
 let MAT = null; const paints = new Map(), cache = new Map();
 export function vehicleMaterials() {
-  return (MAT ||= { trim: std({ vertexColors: true, roughness: 0.55, metalness: 0.15 }), chrome: std({ vertexColors: true, roughness: 0.2, metalness: 0.95 }), glass: std({ color: 0x223038, roughness: 0.04, metalness: 0.6, transparent: true, opacity: 0.62, side: THREE.DoubleSide }), wheel: std({ vertexColors: true, roughness: 0.6, metalness: 0.3 }),
+  return (MAT ||= { trim: std({ vertexColors: true, roughness: 0.55, metalness: 0.15 }), chrome: std({ vertexColors: true, roughness: 0.2, metalness: 0.95 }), glass: std({ color: 0x223038, roughness: 0.04, metalness: 0.6, transparent: true, opacity: 0.7, side: THREE.DoubleSide }), wheel: std({ vertexColors: true, roughness: 0.6, metalness: 0.3 }),
     headOff: std({ color: 0xe8eef2, roughness: 0.1, metalness: 0.4 }), headOn: std({ color: 0xffffff, emissive: 0xfff0d0, emissiveIntensity: 5 }), tailOff: std({ color: 0x6b0d0d, roughness: 0.2, emissive: 0xff1010, emissiveIntensity: 0.08 }), tailOn: std({ color: 0x8a1010, emissive: 0xff1818, emissiveIntensity: 1.3 }), brake: std({ color: 0xff2020, emissive: 0xff1c1c, emissiveIntensity: 5 }),
     sirR: std({ color: 0x5a0a0a, emissive: 0xff2020, emissiveIntensity: 0 }), sirB: std({ color: 0x0a145a, emissive: 0x2050ff, emissiveIntensity: 0 }), neon: new THREE.MeshBasicMaterial({ vertexColors: true }), wood: std({ vertexColors: true, roughness: 0.8 }), paint: null });
 }
@@ -53,7 +53,7 @@ function cabin(b, spec, S) {
 function interior(b, spec, S) {
   const { L, W } = spec, c = S.cab || [0.2, 0.3, 0.45, 0.62], z = (t) => (t - 0.5) * L, y = tab(S.deck, 0.5); b.box('trim', 0, S.low + 0.03, z((c[0] + c[3]) / 2), W * 0.8, 0.12, (c[3] - c[0]) * L * 0.92, 0x16181a);
   const fz = z(c[2]) - 0.45, col = 0x3a2f28; for (const x of [-0.38, 0.38]) for (const zz of S.intr > 2 ? [fz, fz - 0.95] : [fz]) { b.box('trim', x, y - 0.5, zz, 0.5, 0.16, 0.5, col); b.box('trim', x, y - 0.38, zz - 0.28, 0.48, 0.62, 0.13, col); b.box('trim', x, y + 0.24, zz - 0.28, 0.24, 0.16, 0.1, col); }
-  b.box('trim', 0, y - 0.24, z(c[3]) - 0.32, W * 0.74, 0.2, 0.3, 0x1a1c1f); const g = b.buf('trim'); void g; b.cyl('trim', 0.38, y - 0.18, z(c[3]) - 0.55, 0.17, 0.17, 0.035, 12, 0x0c0d0e);
+  const yd = Math.min(y, tab(S.deck, c[3] + 0.02)) - 0.3; b.box('trim', 0, yd, z(c[3]) - 0.42, W * 0.72, 0.2, 0.3, 0x1a1c1f); const g = b.buf('trim'); void g; b.cyl('trim', 0.38, y - 0.18, z(c[3]) - 0.55, 0.17, 0.17, 0.035, 12, 0x0c0d0e);
 }
 function details(b, spec, S) {
   const { L, W, wb, r } = spec, hw = W / 2, zf = L / 2, y = (t) => tab(S.deck, t), wf = hw * tab(S.wid, 0.985), wr = hw * tab(S.wid, 0.01), hy = lerp(S.low, y(0.99), 0.7), ty = lerp(S.low, y(0.01), 0.72), low = S === SHAPE.sport || S === SHAPE.cabrio;
@@ -70,7 +70,7 @@ function details(b, spec, S) {
   b.box('trim', 0, S.low + 0.06, zf - 0.09, wf * 1.45, (hy - S.low) * 0.62, 0.17, 0x101214); for (let k = 0; k < 3; k++) b.box('chrome', 0, S.low + 0.12 + k * (hy - S.low) * 0.17, zf - 0.075, wf * 1.1, 0.018, 0.16, 0x8a9298);
   b.box('trim', 0, S.low + 0.05, -zf + 0.08, wr * 1.6, 0.16, 0.18, 0x141618); b.box('trim', 0, ty - 0.24, -zf + 0.03, 0.4, 0.13, 0.1, 0xe8e8e0); b.box('trim', 0, S.low + 0.1, zf - 0.02, 0.4, 0.12, 0.05, 0xe8e8e0);
   // assoalho e caixas de roda
-  b.box('trim', 0, S.low, 0, W * 0.72, 0.05, L * 0.9, 0x0c0d0e, 1, 1, { bottom: true }); for (const z of [wb / 2, -wb / 2]) b.box('trim', 0, S.low, z, W * 0.76, r * 1.35, r * 2.2, 0x08090a);
+  b.box('trim', 0, S.low, 0, W * 0.72, 0.05, L * 0.9, 0x0c0d0e, 1, 1, { bottom: true }); for (const z of [wb / 2, -wb / 2]) b.box('trim', 0, S.low, z, W * 0.76, Math.min(r * 1.35, Math.min(y((z - r) / L + 0.5), y((z + r) / L + 0.5)) - S.low - 0.09), r * 2.1, 0x08090a);
   if (S.spoiler) { b.box('paint', 0, y(0.04) + 0.2, -zf + 0.22, W * 0.82, 0.035, 0.3); for (const s of [-0.55, 0.55]) b.box('trim', s, y(0.04), -zf + 0.24, 0.04, 0.21, 0.16, 0x141618); }
   if (S.wind) { const z = (S.wind - 0.5) * L; b.quad('glass', [hw * 0.86, y(0.6), z], [-hw * 0.86, y(0.6), z], [-hw * 0.72, H0(spec), z - 0.42], [hw * 0.72, H0(spec), z - 0.42]); b.box('chrome', 0, H0(spec) - 0.02, z - 0.43, hw * 1.46, 0.035, 0.035, 0xd0d5d8); b.box('trim', 0, y(0.4) + 0.034, -0.32, W * 0.72, 0.01, 1.15, 0x101112); }
   if (S.bed) { const z0 = -zf + 0.12, z1 = (S.cab[0] - 0.5) * L - 0.05, m = (z0 + z1) / 2, l = z1 - z0; b.box('trim', 0, y(0.2) + 0.036, m, W * 0.78, 0.01, l, 0x1c1e20); for (const s of [-1, 1]) b.box('paint', s * W * 0.43, y(0.2) - 0.02, m, 0.1, 0.13, l); b.box('paint', 0, y(0.1) - 0.02, z0, W * 0.86, 0.13, 0.08); for (const s of [-0.7, 0.7]) b.cyl('chrome', s, y(0.3), z1 - 0.1, 0.035, 0.035, 0.62, 6, 0xc8ced2); }
@@ -102,7 +102,7 @@ function boats(b, s) {
 }
 function livery(b, spec, S) {
   const y = spec.H; if (spec.livery === 'taxi') { b.box('neon', 0, y + 0.06, -0.15, 0.6, 0.18, 0.24, 0xffd98a); for (const s of [-1, 1]) for (let i = 0; i < 12; i++) b.box('trim', s * (spec.W / 2 + 0.008), 0.66 + (i % 2) * 0.09, -1.1 + i * 0.19, 0.012, 0.09, 0.19, 0x141516); }
-  else { b.box('trim', 0, y + 0.05, -0.1, 1.15, 0.05, 0.28, 0x16181a); b.box('sirR', -0.32, y + 0.1, -0.1, 0.5, 0.12, 0.24); b.box('sirB', 0.32, y + 0.1, -0.1, 0.5, 0.12, 0.24); for (const s of [-1, 1]) { b.box('trim', s * (spec.W / 2 + 0.006), lerp(S.low, tab(S.deck, 0.5), 0.42), 0, 0.012, 0.2, 2.1, spec.livery === 'tactical' ? 0x20262c : 0xf2f4f6); b.box('trim', s * (spec.W / 2 + 0.007), lerp(S.low, tab(S.deck, 0.5), 0.36), 0, 0.012, 0.05, 2.1, 0x2ac4c0); } b.box('trim', 0, S.low + 0.12, spec.L / 2 + 0.04, 1.2, 0.42, 0.06, 0x16181a); }
+  else { b.box('trim', 0, y + 0.05, -0.1, 1.15, 0.05, 0.28, 0x16181a); b.box('sirR', -0.32, y + 0.1, -0.1, 0.5, 0.12, 0.24); b.box('sirB', 0.32, y + 0.1, -0.1, 0.5, 0.12, 0.24); for (const s of [-1, 1]) { b.box('trim', s * (spec.W / 2 + 0.006), lerp(S.low, tab(S.deck, 0.5), 0.42), 0, 0.012, 0.2, 2.1, spec.livery === 'tactical' ? 0x20262c : 0xf2f4f6); b.box('trim', s * (spec.W / 2 + 0.007), lerp(S.low, tab(S.deck, 0.5), 0.36), 0, 0.012, 0.05, 2.1, 0x2ac4c0); } for (const x of [-0.42, 0.42]) b.box('trim', x, S.low + 0.08, spec.L / 2 + 0.05, 0.07, 0.5, 0.07, 0x16181a); for (const k of [0.16, 0.34, 0.52]) b.box('trim', 0, S.low + k, spec.L / 2 + 0.07, 1.25, 0.05, 0.05, 0x16181a); }
 }
 export function vehicleGeo(id, spec) {
   if (cache.has(id)) return cache.get(id); const M = vehicleMaterials(), b = new Batch(), out = { parts: [], wheel: null }; let body = null;

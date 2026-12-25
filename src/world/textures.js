@@ -107,9 +107,9 @@ function ground(w, base, vary, seed, extra, ns = 2) {
 }
 function roadTex(kind) { // u: largura (14 m), v: 16 m
   return ground(512, [74, 75, 79], 15, 7 + kind.length, (g, h, r, w) => {
-    g.strokeStyle = 'rgba(28,28,30,.55)'; for (let i = 0; i < 7; i++) { g.lineWidth = 1 + r() * 2; g.beginPath(); let x = r() * w, y = r() * w; g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (r() - 0.5) * 60; y += (r() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); }
-    for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(40,40,43,.5)'; g.fillRect(r() * w, r() * w, 40 + r() * 70, 60 + r() * 90); }
-    for (const x of [0.22, 0.36, 0.64, 0.78]) { const q = g.createLinearGradient((x - 0.05) * w, 0, (x + 0.05) * w, 0); q.addColorStop(0, 'rgba(25,25,27,0)'); q.addColorStop(0.5, 'rgba(25,25,27,.32)'); q.addColorStop(1, 'rgba(25,25,27,0)'); g.fillStyle = q; g.fillRect((x - 0.05) * w, 0, 0.1 * w, w); }
+    g.strokeStyle = 'rgba(45,45,48,.4)'; for (let i = 0; i < (kind === 'plain' ? 2 : 5); i++) { g.lineWidth = 1 + r() * 2; g.beginPath(); let x = r() * w, y = r() * w; g.moveTo(x, y); for (let k = 0; k < 9; k++) { x += (r() - 0.5) * 60; y += (r() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); }
+    for (let i = 0; i < 3; i++) { g.fillStyle = 'rgba(58,58,62,.4)'; g.fillRect(r() * w, r() * w, 40 + r() * 70, 60 + r() * 90); }
+    if (kind !== 'plain') for (const x of [0.22, 0.36, 0.64, 0.78]) { const q = g.createLinearGradient((x - 0.05) * w, 0, (x + 0.05) * w, 0); q.addColorStop(0, 'rgba(25,25,27,0)'); q.addColorStop(0.5, 'rgba(25,25,27,.32)'); q.addColorStop(1, 'rgba(25,25,27,0)'); g.fillStyle = q; g.fillRect((x - 0.05) * w, 0, 0.1 * w, w); }
     if (kind === 'plain') return;
     g.globalAlpha = 0.86; g.fillStyle = '#e2b23c'; g.fillRect(w * 0.487, 0, 5, w); g.fillRect(w * 0.506, 0, 5, w);
     g.fillStyle = '#dcdcd6'; g.fillRect(w * 0.035, 0, 6, w); g.fillRect(w * 0.955, 0, 6, w);
@@ -121,8 +121,8 @@ function leafTex(kind) {
   const [c, g] = mk(256), r = rng(kind.length * 9);
   if (kind === 'palm') { // folha: nervura central + folíolos
     g.strokeStyle = '#7d8a3c'; g.lineWidth = 5; g.beginPath(); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke();
-    for (let i = 0; i < 46; i++) { const x = 6 + i * 5.4, l = 112 * Math.sin(Math.min(1, (i + 5) / 22) * Math.PI / 2) * (i > 34 ? 1 - (i - 34) / 15 : 1); for (const s of [-1, 1]) { g.fillStyle = css(58 + r() * 40, 105 + r() * 50, 38 + r() * 20); g.beginPath(); g.moveTo(x, 128); g.lineTo(x + 22 + r() * 8, 128 + s * l); g.lineTo(x + 7, 128 + s * 4); g.fill(); } }
-  } else for (let i = 0; i < 330; i++) { const a = r() * 7, d = Math.sqrt(r()) * 112, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, k = 0.65 + r() * 0.5; g.save(); g.translate(x, y); g.rotate(r() * 7); g.fillStyle = css(66 * k, 112 * k, 46 * k); g.beginPath(); g.ellipse(0, 0, 11 + r() * 4, 4.5 + r() * 2, 0, 0, 7); g.fill(); g.restore(); }
+    for (let i = 0; i < 46; i++) { const x = 6 + i * 5.4, l = 112 * Math.sin(Math.min(1, (i + 5) / 22) * Math.PI / 2) * (i > 34 ? 1 - (i - 34) / 15 : 1); for (const s of [-1, 1]) { g.fillStyle = css(84 + r() * 44, 138 + r() * 52, 52 + r() * 24); g.beginPath(); g.moveTo(x, 128); g.lineTo(x + 22 + r() * 8, 128 + s * l); g.lineTo(x + 7, 128 + s * 4); g.fill(); } }
+  } else for (let i = 0; i < 330; i++) { const a = r() * 7, d = Math.sqrt(r()) * 112, x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d, k = 0.65 + r() * 0.5; g.save(); g.translate(x, y); g.rotate(r() * 7); g.fillStyle = css(104 * k, 156 * k, 66 * k); g.beginPath(); g.ellipse(0, 0, 11 + r() * 4, 4.5 + r() * 2, 0, 0, 7); g.fill(); g.restore(); }
   const t = tex(c, true, false); return t;
 }
 export function glowTex() { const [c, g] = mk(128), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.3, 'rgba(255,255,255,.42)'); q.addColorStop(0.65, 'rgba(255,255,255,.1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return tex(c, true, false); }
