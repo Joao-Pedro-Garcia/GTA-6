@@ -1,0 +1,17 @@
+{
+  "name": "mare-neon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MARÉ NEON — jogo original de mundo aberto em 3D (Three.js)",
+  "scripts": {
+    "dev": "node tools/build.mjs --serve",
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/unit/",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "0.180.0"
+  }
+}
